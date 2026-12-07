@@ -1,7 +1,7 @@
 name: Test and build DiaDoris
 on:
   push:
-    branches: [main]
+    branches: [main, 'codex/test-ffmpeg-9.1']
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,6 +57,7 @@ jobs:
           $r = Get-Content smoke.json | ConvertFrom-Json
           if (-not $r.ok) { throw 'Packaged application did not validate' }
       - uses: actions/upload-artifact@v4
+        if: github.ref_name != 'codex/test-ffmpeg-9.1'
         with:
           name: DiaDoris-Test-Windows
           path: |
