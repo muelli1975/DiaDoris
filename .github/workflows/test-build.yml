@@ -1,7 +1,7 @@
 name: Test and build DiaDoris
 on:
   push:
-    branches: [main]
+    branches: [main, 'codex/test-pillow-13']
   workflow_dispatch:
 permissions:
   contents: read
