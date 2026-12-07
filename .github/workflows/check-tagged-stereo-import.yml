@@ -1,0 +1,24 @@
+name: Compare 7.1.1 and 9.1 on tagged stereo clips
+on:
+  push:
+    branches: ['codex/check-tagged-stereo-import']
+    paths: ['.github/workflows/check-tagged-stereo-import.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 0c1e14143b709814443b5c39b5491b4a1b85f82b
+          path: base
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy Pillow==13.0.0
+      - run: python scripts/fetch_ffmpeg.py
+      - run: python base/scripts/fetch_ffmpeg.py
+      - run: python scripts/check_tagged_stereo_import.py
