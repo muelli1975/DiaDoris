@@ -1,220 +1,534 @@
-from __future__ import annotations
+"""Tk project, clip and export forms."""
 
-from dataclasses import asdict
-from fractions import Fraction
 import copy
-from pathlib import Path
-
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QDialog,QDialogButtonBox,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QComboBox,
-                              QDoubleSpinBox,QSpinBox,QLineEdit,QCheckBox,QPushButton,QFileDialog,QMessageBox,QScrollArea,QWidget)
-from .model import Slide,Title,Resource
-from .export import ExportSettings,PRESETS
-
-
-def number(value=0,minimum=0,maximum=1e10,step=.1,decimals=3):
-    box=QDoubleSpinBox();box.setDecimals(decimals);box.setRange(minimum,maximum);box.setSingleStep(step);box.setValue(value)
-    box.setKeyboardTracking(False);return box
+from dataclasses import asdict
+import tkinter as tk
+from tkinter import ttk
+from .model import Slide, uid
+from .export import PRESETS, ExportSettings
+from .widgets import BG, ScrollPanel
+from .app_dialogs import showwarning
 
 
-def combo(values,current=None):
-    box=QComboBox()
-    for key,label in values:box.addItem(label,key)
-    if current is not None:box.setCurrentIndex(max(0,box.findData(current)))
-    return box
+class FormDialog(tk.Toplevel):
+    def __init__(self, parent, title, tr):
+        super().__init__(parent, background=BG)
+        self.withdraw()
+        self.title(title)
+        self.tr = tr
+        self.accepted = False
+        self.variables = {}
+        self.controls = {}
+        self.options = {}
+        self.bounds = {}
+        self.flags = {}
+        self.body = ttk.Frame(self, padding=8)
+        self.body.pack(fill="both", expand=True)
+        self.scroll = ScrollPanel(self.body)
+        self.scroll.pack(fill="both", expand=True)
+        self.form = self.scroll.content
+        self.form.columnconfigure(1, weight=1)
+        self.actions = ttk.Frame(self, padding=8)
+        self.actions.pack(fill="x")
+        ttk.Button(
+            self.actions, text=tr("Übernehmen", "Apply"), command=self.accept
+        ).pack(side="right")
+        ttk.Button(
+            self.actions, text=tr("Abbrechen", "Cancel"), command=self.destroy
+        ).pack(side="right", padx=6)
+        self.bind("<Escape>", lambda _: self.destroy())
+        self.protocol("WM_DELETE_WINDOW", self.destroy)
+        self.transient(parent)
 
+    def show(self):
+        previous = self.grab_current()
+        self.update_idletasks()
+        w = min(self.winfo_screenwidth() - 24, max(480, self.winfo_reqwidth()))
+        h = min(
+            self.winfo_screenheight() - 90, max(250, self.form.winfo_reqheight() + 100)
+        )
+        self.geometry(
+            f"{w}x{h}+{max(0, self.master.winfo_rootx() + (self.master.winfo_width() - w) // 2)}+{max(0, self.master.winfo_rooty() + (self.master.winfo_height() - h) // 2)}"
+        )
+        self.deiconify()
+        self.wait_visibility()
+        self.grab_set()
+        self.focus_set()
+        self.wait_window()
+        if previous is not None and previous.winfo_exists():
+            previous.grab_set()
+        return self.accepted
 
-def buttons(dialog,layout,tr):
-    box=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
-    box.button(QDialogButtonBox.StandardButton.Ok).setText(tr('Übernehmen','Apply'))
-    box.button(QDialogButtonBox.StandardButton.Cancel).setText(tr('Abbrechen','Cancel'))
-    box.accepted.connect(dialog.accept);box.rejected.connect(dialog.reject);layout.addWidget(box)
-
-
-class ProjectDialog(QDialog):
-    def __init__(self,project,tr,parent=None):
-        super().__init__(parent);self.project=project;self.tr=tr
-        self.setWindowTitle(tr('Projekteinstellungen','Project settings'));self.setMinimumWidth(430)
-        layout=QVBoxLayout(self);form=QFormLayout();layout.addLayout(form)
-        self.width=QSpinBox();self.width.setRange(16,7680);self.width.setSingleStep(2);self.width.setValue(project.width)
-        self.height=QSpinBox();self.height.setRange(16,4320);self.height.setSingleStep(2);self.height.setValue(project.height)
-        form.addRow(tr('Breite je Halbbild','Width per eye'),self.width);form.addRow(tr('Höhe je Halbbild','Height per eye'),self.height)
-        self.fps=combo([(x,x.replace('24000/1001','23,976').replace('30000/1001','29,97').replace('60000/1001','59,94')) for x in ['24000/1001','24','25','30000/1001','30','50','60000/1001','60']],project.fps)
-        form.addRow(tr('Bildrate','Frame rate'),self.fps)
-        self.fields={}
-        for key,de,en in [('default_duration','Neue Bilder: Dauer (s)','New images: duration (s)'),
-                          ('default_transition','Neue Bilder: Übergang (s)','New images: transition (s)'),
-                          ('start_fade','Anfangsblende (s)','Opening fade (s)'),('end_fade','Schlussblende (s)','Closing fade (s)')]:
-            box=number(getattr(project,key),minimum=.01 if key=='default_duration' else 0)
-            self.fields[key]=box;form.addRow(tr(de,en),box)
-        buttons(self,layout,tr)
-    def accept(self):
-        if self.width.value()%2 or self.height.value()%2:
-            QMessageBox.warning(self,'DiaDoris',self.tr('Bitte gerade Bildmaße verwenden.','Please use even image dimensions.'));return
-        p=self.project;ratio=self.height.value()/p.height
-        for title in [s.title for s in p.slides if s.title]+[c.title for c in p.overlays if c.title]:
-            for e in title.elements:
-                e.size*=ratio
-                if e.kind=='graphic':e.scale*=ratio
-        p.width=self.width.value();p.height=self.height.value();p.fps=self.fps.currentData()
-        for key,box in self.fields.items():setattr(p,key,box.value())
-        super().accept()
-
-
-class PropertiesDialog(QDialog):
-    def __init__(self,project,objects,track,tr,parent=None,field=None):
-        super().__init__(parent);self.project=project;self.objects=objects;self.track=track;self.tr=tr;self.fields={}
-        self.setWindowTitle(tr('Eigenschaften','Properties'));self.setMinimumWidth(510)
-        outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);body=QWidget();form=QFormLayout(body);scroll.setWidget(body);outer.addWidget(scroll)
-        self.multi=len(objects)>1
-        if self.multi:
-            label=QLabel(tr('Nur angehakte Felder werden für die Auswahl übernommen.','Only checked fields are applied to the selection.'));label.setWordWrap(True);form.addRow(label)
-        def add(key,label,widget,value=None,resource=False):
-            values=[getattr(project.resource(o.resource) if resource else o,key) for o in objects]
-            mixed=any(v!=values[0] for v in values[1:])
-            flag=QCheckBox(label+(tr(' · Gemischt',' · Mixed') if mixed else '')) if self.multi else None
-            if flag:
-                flag.setChecked(False);widget.setEnabled(False);flag.toggled.connect(widget.setEnabled);form.addRow(flag,widget)
-            else:form.addRow(label,widget)
-            self.fields[key]=(widget,flag,resource)
-            if key==field:widget.setFocus()
-        is_slide=track=='slides'
-        if not self.multi:
-            self.name=QLineEdit(objects[0].name);form.addRow(tr('Name','Name'),self.name)
-        if is_slide:
-            add('duration',tr('Anzeigedauer (s)','Display duration (s)'),number(objects[0].duration,.01))
-            add('transition',tr('Übergang zum nächsten Bild','Transition to next image'),combo([
-                ('fade',tr('Überblendung','Crossfade')),('black',tr('Schwarzblende','Fade through black')),('cut',tr('Direkter Schnitt','Cut'))],objects[0].transition))
-            add('transition_duration',tr('Übergangsdauer (s)','Transition duration (s)'),number(objects[0].transition_duration))
-            add('fit',tr('Bild einpassen','Image fitting'),combo([('fit',tr('Schwarze Balken anfügen','Add black bars')),('crop',tr('Bildfüllend beschneiden','Crop to fill'))],objects[0].fit))
-            if all(o.kind=='video' for o in objects):
-                add('source_in',tr('Ausschnitt ab (s)','Source start (s)'),number(objects[0].source_in))
-                add('video_fade_in',tr('Video einblenden (s)','Video fade in (s)'),number(objects[0].video_fade_in))
-                add('video_fade_out',tr('Video ausblenden (s)','Video fade out (s)'),number(objects[0].video_fade_out))
-                add('video_gain_db',tr('Originalton (dB)','Original audio (dB)'),number(objects[0].video_gain_db,-120,24,.5,1))
-                mute=QCheckBox();mute.setChecked(objects[0].video_mute);add('video_mute',tr('Originalton stummschalten','Mute original audio'),mute)
-                note=QLabel(tr('An Videogrenzen wird direkt geschnitten. Video- und Tonblenden liegen innerhalb des Ausschnitts.','Video boundaries use cuts. Video/audio fades lie within the selected range.'));note.setWordWrap(True);form.addRow(note)
-            elif any(o.kind=='video' for o in objects):
-                note=QLabel(tr('Videogrenzen verwenden direkte Schnitte.','Video boundaries use cuts.'));form.addRow(note)
+    def field(self, key, label, value, choices=None, bounds=None, optional=False):
+        row = self.form.grid_size()[1]
+        if choices is not None:
+            self.options[key] = dict(choices)
+            var = tk.StringVar(self, self.options[key].get(value, str(value)))
+            widget = ttk.Combobox(
+                self.form,
+                textvariable=var,
+                values=list(self.options[key].values()),
+                state="readonly",
+                width=23,
+            )
+        elif isinstance(value, bool):
+            var = tk.BooleanVar(self, value)
+            widget = ttk.Checkbutton(self.form, variable=var)
+        elif bounds:
+            var = tk.StringVar(self, str(value))
+            self.bounds[key] = (
+                bounds,
+                int if key in ("width", "height", "bitrate", "crf") else float,
+            )
+            widget = ttk.Spinbox(
+                self.form,
+                textvariable=var,
+                from_=bounds[0],
+                to=bounds[1],
+                increment=bounds[2],
+            )
         else:
-            add('anchor',tr('Ankerbild','Anchor image'),combo([(s.id,f'{i+1:02d} · {s.name}') for i,s in enumerate(project.slides)],objects[0].anchor))
-            add('offset',tr('Startversatz (s)','Start offset (s)'),number(objects[0].offset,-1e10))
-            if track in {'audio1','audio2'}:add('source_in',tr('Audiodatei ab (s)','Audio source start (s)'),number(objects[0].source_in))
-            for key,de,en in [('fade_in','Einblenden (s)','Fade in (s)'),('hold','Standzeit (s)','Hold (s)'),('fade_out','Ausblenden (s)','Fade out (s)')]:
-                add(key,tr(de,en),number(getattr(objects[0],key)))
-            if track in {'audio1','audio2'}:
-                add('gain_db',tr('Lautstärke (dB)','Gain (dB)'),number(objects[0].gain_db,-120,24,.5,1))
-                mute=QCheckBox();mute.setChecked(objects[0].mute);add('mute',tr('Stummschalten','Mute'),mute)
-                if track=='audio2':
-                    duck=QCheckBox();duck.setChecked(objects[0].duck);add('duck',tr('Audio 1 während dieses Clips absenken','Lower Audio 1 during this clip'),duck)
-                    for key,de,en,lo,hi in [('duck_db','Absenkung (dB)','Reduction (dB)',-60,0),('duck_lead','Vorlauf (s)','Lead-in (s)',0,60),('duck_release','Wiederanheben (s)','Release (s)',0,60)]:
-                        add(key,tr(de,en),number(getattr(objects[0],key),lo,hi))
-            if not self.multi:
-                self.effective=QLabel();self.effective.setWordWrap(True);form.addRow(tr('Wirksame Zeit','Effective range'),self.effective)
-                self.update_effective()
-                for widget,_,_ in self.fields.values():
-                    if isinstance(widget,QDoubleSpinBox):widget.valueChanged.connect(self.update_effective)
-                    elif isinstance(widget,QComboBox):widget.currentIndexChanged.connect(self.update_effective)
-        resource_objects=[o for o in objects if o.resource]
-        if len(resource_objects)==len(objects) and track not in {'audio1','audio2'}:
-            add('layout',tr('Quelllayout','Source layout'),combo([(x,y) for x,y in [('mono','2D'),('full_sbs','Full-SBS'),('half_sbs','Half-SBS'),('full_ou','Full-OU'),('half_ou','Half-OU')]],project.resource(objects[0].resource).layout),resource=True)
-            swap=QCheckBox();swap.setChecked(project.resource(objects[0].resource).swap);add('swap',tr('L/R tauschen','Swap L/R'),swap,resource=True)
-        buttons(self,outer,tr);self.resize(540,min(780,260+len(self.fields)*38))
-    def value(self,widget):
-        if isinstance(widget,QComboBox):return widget.currentData()
-        if isinstance(widget,QCheckBox):return widget.isChecked()
-        return widget.value()
-    def draft(self,o):
-        o=copy.deepcopy(o)
-        for key,(widget,flag,resource) in self.fields.items():
-            if not resource and (flag is None or flag.isChecked()):setattr(o,key,self.value(widget))
-        return o
-    def update_effective(self,*args):
-        o=self.draft(self.objects[0]);start,end=self.project.clip_window(o)
-        self.effective.setText(f'{max(0,start):.3f} – {max(0,end):.3f} s  ·  '+self.tr('Gesamtdauer','Total duration')+f': {o.duration:.3f} s')
+            var = tk.StringVar(self, str(value))
+            widget = ttk.Entry(self.form, textvariable=var)
+        self.variables[key], self.controls[key] = var, widget
+        if optional:
+            flag = tk.BooleanVar(self, False)
+            self.flags[key] = flag
+            desc = ttk.Checkbutton(
+                self.form,
+                text=label,
+                variable=flag,
+                command=lambda: self.enable(key, flag.get()),
+            )
+            self.enable(key, False)
+        else:
+            desc = ttk.Label(self.form, text=label, wraplength=230, justify="left")
+        desc.grid(row=row, column=0, sticky="w", padx=(0, 8), pady=3)
+        widget.grid(row=row, column=1, sticky="ew", pady=3)
+        return widget
+
+    def enable(self, key, enabled):
+        self.controls[key].configure(
+            state=("readonly" if key in self.options else "normal")
+            if enabled
+            else "disabled"
+        )
+
+    def get(self, key):
+        value = self.variables[key].get()
+        if key in self.options:
+            return next(k for k, label in self.options[key].items() if label == value)
+        if key in self.bounds:
+            limits, kind = self.bounds[key]
+            try:
+                value = kind(str(value).replace(",", "."))
+                if limits[0] <= value <= limits[1]:
+                    return value
+            except ValueError:
+                pass
+            raise ValueError(f"{limits[0]} ≤ {key} ≤ {limits[1]}")
+        return value
+
+    def set(self, key, value):
+        self.variables[key].set(self.options.get(key, {}).get(value, value))
+
     def accept(self):
-        # Validate on a copy before changing any live objects.
         try:
-            drafts=[self.draft(o) for o in self.objects]
-            for o in drafts:
-                if isinstance(o,Slide) and o.kind=='video':
-                    end=o.source_in+o.duration
-                    if end>self.project.resource(o.resource).info['duration']+1e-4:raise ValueError(self.tr('Der Ausschnitt reicht über das Videoende hinaus.','Selected range exceeds video duration.'))
-                    if o.video_fade_in+o.video_fade_out>o.duration:raise ValueError(self.tr('Videoblenden sind länger als der Ausschnitt.','Video fades exceed the selected duration.'))
-                elif not isinstance(o,Slide) and o.duration<=0:raise ValueError(self.tr('Die Gesamtdauer muss größer als null sein.','Total duration must be positive.'))
-        except Exception as error:QMessageBox.warning(self,'DiaDoris',str(error));return
-        for old,draft in zip(self.objects,drafts):
-            if any(resource and (flag is None or flag.isChecked()) for _,flag,resource in self.fields.values()):
-                copied=copy.deepcopy(self.project.resource(old.resource))
-                from .model import uid
-                copied.id=uid();self.project.resources.append(copied);old.resource=copied.id
-            for key,(widget,flag,resource) in self.fields.items():
-                if flag is not None and not flag.isChecked():continue
-                if resource:
-                    setattr(self.project.resource(old.resource),key,self.value(widget))
-                else:setattr(old,key,getattr(draft,key))
-            if not self.multi:old.name=self.name.text()
-        super().accept()
+            self.apply()
+        except (ValueError, TypeError, tk.TclError) as error:
+            showwarning("DiaDoris", str(error), parent=self)
+            return
+        self.accepted = True
+        self.destroy()
 
 
-class ExportDialog(QDialog):
-    def __init__(self,project,tr,parent=None):
-        super().__init__(parent);self.project=project;self.tr=tr
-        self.setWindowTitle(tr('Video exportieren','Export video'));self.setMinimumWidth(580)
-        outer=QVBoxLayout(self);form=QFormLayout();outer.addLayout(form)
-        self.preset=QComboBox();self.preset.addItems([p[0] for p in PRESETS]);form.addRow(tr('Vorgabe','Preset'),self.preset)
-        self.target=combo([(x,y) for x,y in [('full_sbs','Full-SBS'),('full_ou','Full-OU'),('half_sbs','Half-SBS'),('half_ou','Half-OU'),('anaglyph','Anaglyph'),('row_interleaved',tr('Zeilenverschachtelt','Row-interleaved')),('bd3d','Blu-ray 3D')]])
-        form.addRow(tr('Ausgabe','Output'),self.target)
-        self.width=QSpinBox();self.width.setRange(16,7680);self.width.setSingleStep(2)
-        self.height=QSpinBox();self.height.setRange(16,4320);self.height.setSingleStep(2)
-        form.addRow(tr('Breite je Halbbild','Width per eye'),self.width);form.addRow(tr('Höhe je Halbbild','Height per eye'),self.height)
-        self.fps=combo([(x,x.replace('24000/1001','23,976').replace('60000/1001','59,94')) for x in ['24000/1001','24','25','30','50','60000/1001','60']]);form.addRow(tr('Bildrate','Frame rate'),self.fps)
-        self.container=combo([(x,x.upper()) for x in ['mp4','mkv','iso','m2ts']]);form.addRow(tr('Container','Container'),self.container)
-        self.codec=combo([('h264','H.264'),('h265','H.265')]);form.addRow('Codec',self.codec)
-        self.quality=QCheckBox(tr('Konstante Qualität (CRF)','Constant quality (CRF)'));form.addRow(self.quality)
-        self.bitrate=number(20,1,500,1,1);self.bitrate.setSuffix(' Mbit/s');form.addRow(tr('Videobitrate gesamt','Total video bitrate'),self.bitrate)
-        self.crf=number(18,0,40,1,0);form.addRow('CRF',self.crf)
-        self.audio=combo([('aac','AAC-LC · 48 kHz · Stereo'),('flac','FLAC · 24 Bit · 48 kHz · Stereo'),('pcm','LPCM · 24 Bit · 48 kHz · Stereo'),('none',tr('Ohne Ton','No audio'))]);form.addRow(tr('Ton','Audio'),self.audio)
-        self.audio_bitrate=combo([(n,f'{n} kbit/s') for n in (192,256,320)]);form.addRow('AAC',self.audio_bitrate)
+RATES = ["24000/1001", "24", "25", "30000/1001", "30", "50", "60000/1001", "60"]
+
+
+def choices(values):
+    return [(v, str(v)) for v in values]
+
+
+class ProjectDialog(FormDialog):
+    def __init__(self, project, tr, parent):
+        super().__init__(parent, tr("Projekteinstellungen", "Project settings"), tr)
+        self.project = project
+        for key, de, en, bounds in [
+            ("width", "Breite je Halbbild", "Width per eye", (16, 7680, 2)),
+            ("height", "Höhe je Halbbild", "Height per eye", (16, 4320, 2)),
+            (
+                "default_duration",
+                "Neue Bilder: Dauer (s)",
+                "New images: duration (s)",
+                (0.01, 1e10, 0.1),
+            ),
+            (
+                "default_transition",
+                "Neue Bilder: Übergang (s)",
+                "New images: transition (s)",
+                (0, 1e10, 0.1),
+            ),
+            ("start_fade", "Anfangsblende (s)", "Opening fade (s)", (0, 1e10, 0.1)),
+            ("end_fade", "Schlussblende (s)", "Closing fade (s)", (0, 1e10, 0.1)),
+        ]:
+            self.field(key, tr(de, en), getattr(project, key), bounds=bounds)
+        self.field("fps", tr("Bildrate", "Frame rate"), project.fps, choices(RATES))
+
+    def apply(self):
+        values = {k: self.get(k) for k in self.variables}
+        if values["width"] % 2 or values["height"] % 2:
+            raise ValueError(
+                self.tr(
+                    "Bitte gerade Bildmaße verwenden.",
+                    "Please use even image dimensions.",
+                )
+            )
+        ratio = values["height"] / self.project.height
+        for obj in [*self.project.slides, *self.project.overlays]:
+            for e in obj.title.elements if obj.title else ():
+                e.size *= ratio
+                if e.kind == "graphic":
+                    e.scale *= ratio
+        for k, v in values.items():
+            setattr(self.project, k, v)
+
+
+class PropertiesDialog(FormDialog):
+    def __init__(self, project, objects, track, tr, parent, field=None):
+        super().__init__(parent, tr("Eigenschaften", "Properties"), tr)
+        self.project, self.objects, self.track = project, objects, track
+        multi = len(objects) > 1
+        if multi:
+            ttk.Label(
+                self.form,
+                text=tr(
+                    "Nur angehakte Felder übernehmen.", "Apply checked fields only."
+                ),
+            ).grid(row=0, columnspan=2, sticky="w")
+        else:
+            self.field("name", tr("Name", "Name"), objects[0].name)
+
+        def add(key, de, en, bounds=None, options=None):
+            data = [
+                getattr(
+                    project.resource(o.resource) if key in ("layout", "swap") else o,
+                    key,
+                )
+                for o in objects
+            ]
+            label = tr(de, en) + (
+                tr(" · Gemischt", " · Mixed") if any(v != data[0] for v in data) else ""
+            )
+            self.field(key, label, data[0], options, bounds, optional=multi)
+
+        time = (0, 1e10, 0.1)
+        if track == "slides":
+            add(
+                "duration",
+                "Anzeigedauer (s)",
+                "Display duration (s)",
+                (0.01, 1e10, 0.1),
+            )
+            add(
+                "transition",
+                "Übergang",
+                "Transition",
+                options=[
+                    ("fade", tr("Überblendung", "Crossfade")),
+                    ("black", tr("Schwarzblende", "Fade through black")),
+                    ("cut", tr("Schnitt", "Cut")),
+                ],
+            )
+            add(
+                "transition_duration",
+                "Übergangsdauer (s)",
+                "Transition duration (s)",
+                time,
+            )
+            add(
+                "fit",
+                "Bild einpassen",
+                "Image fitting",
+                options=[
+                    ("fit", tr("Schwarze Balken", "Black bars")),
+                    ("crop", tr("Bildfüllend beschneiden", "Crop to fill")),
+                ],
+            )
+            if all(o.kind == "video" for o in objects):
+                for key, de, en in [
+                    ("source_in", "Ausschnitt ab", "Source start"),
+                    ("video_fade_in", "Video einblenden", "Video fade in"),
+                    ("video_fade_out", "Video ausblenden", "Video fade out"),
+                ]:
+                    add(key, tr(de, en) + " (s)", en + " (s)", time)
+                add(
+                    "video_gain_db",
+                    "Originalton (dB)",
+                    "Original audio (dB)",
+                    (-120, 24, 0.5),
+                )
+                add("video_mute", "Originalton stummschalten", "Mute original audio")
+        else:
+            add(
+                "anchor",
+                "Ankerbild",
+                "Anchor image",
+                options=[
+                    (s.id, f"{i + 1:02d} · {s.name}")
+                    for i, s in enumerate(project.slides)
+                ],
+            )
+            add("offset", "Startversatz (s)", "Start offset (s)", (-1e10, 1e10, 0.1))
+            for key, de, en in [
+                ("fade_in", "Einblenden", "Fade in"),
+                ("hold", "Standzeit", "Hold"),
+                ("fade_out", "Ausblenden", "Fade out"),
+            ]:
+                add(key, de + " (s)", en + " (s)", time)
+            if track in ("audio1", "audio2"):
+                add("source_in", "Audiodatei ab (s)", "Audio source start (s)", time)
+                add("gain_db", "Lautstärke (dB)", "Gain (dB)", (-120, 24, 0.5))
+                add("mute", "Stummschalten", "Mute")
+            if track == "audio2":
+                add("duck", "Audio 1 absenken", "Lower Audio 1")
+                add("duck_db", "Absenkung (dB)", "Reduction (dB)", (-60, 0, 0.5))
+                add("duck_lead", "Vorlauf (s)", "Lead-in (s)", (0, 60, 0.1))
+                add("duck_release", "Wiederanheben (s)", "Release (s)", (0, 60, 0.1))
+        if all(o.resource for o in objects) and track not in ("audio1", "audio2"):
+            add(
+                "layout",
+                "Quelllayout",
+                "Source layout",
+                options=list(
+                    zip(
+                        ["mono", "full_sbs", "half_sbs", "full_ou", "half_ou"],
+                        ["2D", "Full-SBS", "Half-SBS", "Full-OU", "Half-OU"],
+                    )
+                ),
+            )
+            add("swap", "L/R tauschen", "Swap L/R")
+        if track != "slides" and not multi:
+            self.effective = ttk.Label(self.form)
+            self.effective.grid(row=self.form.grid_size()[1], columnspan=2, sticky="w")
+
+            def update(*_):
+                try:
+                    draft = copy.copy(objects[0])
+                    for k in self.variables:
+                        if k not in ("layout", "swap"):
+                            setattr(draft, k, self.get(k))
+                    a, b = project.clip_window(draft)
+                    self.effective.configure(
+                        text=tr("Wirksame Zeit", "Effective range")
+                        + f"  {max(0, a):.3f} – {max(0, b):.3f} s"
+                    )
+                except (ValueError, tk.TclError):
+                    pass
+
+            for var in self.variables.values():
+                var.trace_add("write", update)
+            update()
+        if field in self.controls:
+            self.after_idle(self.controls[field].focus_set)
+
+    def apply(self):
+        values = {
+            k: self.get(k)
+            for k in self.variables
+            if k not in self.flags or self.flags[k].get()
+        }
+        for obj in self.objects:
+            draft = copy.copy(obj)
+            for k, v in values.items():
+                if k not in ("layout", "swap"):
+                    setattr(draft, k, v)
+            if isinstance(draft, Slide) and draft.kind == "video":
+                if (
+                    draft.source_in + draft.duration
+                    > self.project.resource(draft.resource).info["duration"] + 0.0001
+                    or draft.video_fade_in + draft.video_fade_out > draft.duration
+                ):
+                    raise ValueError(
+                        self.tr(
+                            "Ausschnitt und Videoblenden prüfen.",
+                            "Check the selected range and video fades.",
+                        )
+                    )
+            elif draft.duration <= 0:
+                raise ValueError(
+                    self.tr(
+                        "Die Dauer muss größer als null sein.",
+                        "Duration must be positive.",
+                    )
+                )
+        for obj in self.objects:
+            if {"layout", "swap"} & values.keys():
+                res = copy.deepcopy(self.project.resource(obj.resource))
+                res.id = uid()
+                self.project.resources.append(res)
+                obj.resource = res.id
+            for k, v in values.items():
+                setattr(res if k in ("layout", "swap") else obj, k, v)
+
+
+class ExportDialog(FormDialog):
+    def __init__(self, project, tr, parent):
+        super().__init__(parent, tr("Video exportieren", "Export video"), tr)
+        self.project = project
+        self.field(
+            "preset", tr("Vorgabe", "Preset"), 0, list(enumerate(n for n, _ in PRESETS))
+        )
         from transcora.core.engine import methods
-        self.method=combo([(k,v['label']) for k,v in methods().items()]);form.addRow(tr('Anaglyphenverfahren','Anaglyph method'),self.method)
-        self.profile=combo([('quality','8 Bit · 4:4:4'),('quality10','10 Bit · 4:4:4'),('compatible','8 Bit · 4:2:0')]);form.addRow(tr('Anaglyphenqualität','Anaglyph quality'),self.profile)
-        self.bd_mode=combo([('1080p','1080p · 23,976 fps'),('720p50','720p · 50 fps'),('720p5994','720p · 59,94 fps')]);form.addRow('Blu-ray 3D',self.bd_mode)
-        self.clip_audio=QCheckBox(tr('Übersteuerten Ton ausdrücklich zulassen','Explicitly allow clipped audio'));form.addRow(self.clip_audio)
-        buttons(self,outer,tr)
-        self.preset.currentIndexChanged.connect(self.apply_preset)
-        for widget in (self.target,self.quality,self.audio):
-            (widget.toggled if isinstance(widget,QCheckBox) else widget.currentIndexChanged).connect(self.dependencies)
+
+        fields = [
+            (
+                "target",
+                "Ausgabe",
+                "Output",
+                [
+                    (x, y)
+                    for x, y in [
+                        ("full_sbs", "Full-SBS"),
+                        ("full_ou", "Full-OU"),
+                        ("half_sbs", "Half-SBS"),
+                        ("half_ou", "Half-OU"),
+                        ("anaglyph", "Anaglyph"),
+                        (
+                            "row_interleaved",
+                            tr("Zeilenverschachtelt", "Row-interleaved"),
+                        ),
+                        ("bd3d", "Blu-ray 3D"),
+                    ]
+                ],
+            ),
+            ("width", "Breite je Halbbild", "Width per eye", (16, 7680, 2)),
+            ("height", "Höhe je Halbbild", "Height per eye", (16, 4320, 2)),
+            ("fps", "Bildrate", "Frame rate", choices(RATES)),
+            (
+                "container",
+                "Container",
+                "Container",
+                [(x, x.upper()) for x in ("mp4", "mkv", "iso", "m2ts")],
+            ),
+            ("codec", "Codec", "Codec", [("h264", "H.264"), ("h265", "H.265")]),
+            ("quality", "Konstante Qualität (CRF)", "Constant quality (CRF)", None),
+            (
+                "bitrate",
+                "Videobitrate gesamt (Mbit/s)",
+                "Total bitrate (Mbit/s)",
+                (1, 500, 1),
+            ),
+            ("crf", "CRF", "CRF", (0, 40, 1)),
+            (
+                "audio",
+                "Ton",
+                "Audio",
+                [
+                    ("aac", "AAC-LC"),
+                    ("flac", "FLAC"),
+                    ("pcm", "LPCM"),
+                    ("none", tr("Ohne Ton", "No audio")),
+                ],
+            ),
+            ("audio_bitrate", "AAC (kbit/s)", "AAC (kbit/s)", choices([192, 256, 320])),
+            (
+                "method",
+                "Anaglyphenverfahren",
+                "Anaglyph method",
+                [(k, v["label"]) for k, v in methods().items()],
+            ),
+            (
+                "profile",
+                "Anaglyphenqualität",
+                "Anaglyph quality",
+                [
+                    ("quality", "8 Bit · 4:4:4"),
+                    ("quality10", "10 Bit · 4:4:4"),
+                    ("compatible", "8 Bit · 4:2:0"),
+                ],
+            ),
+            (
+                "bd_mode",
+                "Blu-ray 3D",
+                "Blu-ray 3D",
+                [
+                    ("1080p", "1080p · 23,976 fps"),
+                    ("720p50", "720p · 50 fps"),
+                    ("720p5994", "720p · 59,94 fps"),
+                ],
+            ),
+            ("clip_audio", "Übersteuerten Ton zulassen", "Allow clipped audio", None),
+        ]
+        settings = ExportSettings()
+        for key, de, en, values in fields:
+            self.field(
+                key,
+                tr(de, en),
+                getattr(settings, key),
+                choices=values if isinstance(values, list) else None,
+                bounds=values if isinstance(values, tuple) else None,
+            )
+        self.variables["preset"].trace_add(
+            "write", lambda *_: self.apply_preset(self.get("preset"))
+        )
+        for k in ("target", "quality", "audio"):
+            self.variables[k].trace_add("write", lambda *_: self.dependencies())
         self.apply_preset(0)
-    def apply_preset(self,index):
-        values=asdict(PRESETS[index][1])
-        values['fps']=self.project.fps if values['target']!='bd3d' else values['fps']
-        for key,value in values.items():
-            widget=getattr(self,key)
-            if isinstance(widget,QComboBox):widget.setCurrentIndex(max(0,widget.findData(value)))
-            elif isinstance(widget,QCheckBox):widget.setChecked(value)
-            else:widget.setValue(value)
+
+    def apply_preset(self, index):
+        values = asdict(PRESETS[index][1])
+        if values["target"] != "bd3d":
+            values["fps"] = self.project.fps
+        for k, v in values.items():
+            self.set(k, v)
         self.dependencies()
-    def dependencies(self,*args):
-        bd=self.target.currentData()=='bd3d';ana=self.target.currentData()=='anaglyph'
-        for widget in (self.width,self.height,self.fps,self.codec,self.quality):widget.setEnabled(not bd)
-        self.bitrate.setEnabled(bd or not self.quality.isChecked());self.crf.setEnabled(not bd and self.quality.isChecked())
-        self.bd_mode.setEnabled(bd);self.method.setEnabled(ana);self.profile.setEnabled(ana)
-        self.audio_bitrate.setEnabled(self.audio.currentData()=='aac')
+
+    def dependencies(self):
+        bd = self.get("target") == "bd3d"
+        ana = self.get("target") == "anaglyph"
+        for k in ("width", "height", "fps", "codec", "quality"):
+            self.enable(k, not bd)
+        self.enable("bitrate", bd or not self.get("quality"))
+        self.enable("crf", not bd and self.get("quality"))
+        self.enable("bd_mode", bd)
+        self.enable("method", ana)
+        self.enable("profile", ana)
+        self.enable("audio_bitrate", self.get("audio") == "aac")
+
     def settings(self):
-        values={}
-        for key in ExportSettings.__dataclass_fields__:
-            widget=getattr(self,key)
-            values[key]=widget.currentData() if isinstance(widget,QComboBox) else widget.isChecked() if isinstance(widget,QCheckBox) else widget.value()
-        return ExportSettings(**values)
-    def accept(self):
-        s=self.settings()
-        error=None
-        if s.width%2 or s.height%2:error=self.tr('Bitte gerade Bildmaße verwenden.','Please use even image dimensions.')
-        elif s.target=='bd3d' and (s.container not in {'iso','m2ts'} or s.audio not in {'pcm','none'} or s.bitrate not in {20,25,30,35,40}):error=self.tr('Blu-ray: ISO/M2TS, LPCM oder ohne Ton, 20/25/30/35/40 Mbit/s wählen.','Blu-ray: select ISO/M2TS, LPCM or no audio, and 20/25/30/35/40 Mbit/s.')
-        elif s.target!='bd3d' and s.container not in {'mp4','mkv'}:error=self.tr('Für dieses Ziel MP4 oder MKV wählen.','Select MP4 or MKV for this target.')
-        elif s.target!='bd3d' and s.audio=='pcm':error=self.tr('LPCM ist für Blu-ray vorgesehen.','LPCM is intended for Blu-ray.')
-        elif s.container=='mp4' and s.audio=='flac':error=self.tr('FLAC bitte mit MKV verwenden.','Use MKV for FLAC audio.')
-        elif s.codec=='h265' and s.container=='mp4':error=self.tr('H.265 bitte mit MKV verwenden.','Use MKV for H.265.')
-        if error:QMessageBox.warning(self,'DiaDoris',error);return
-        super().accept()
+        return ExportSettings(
+            **{k: self.get(k) for k in ExportSettings.__dataclass_fields__}
+        )
+
+    def apply(self):
+        s = self.settings()
+        if s.width % 2 or s.height % 2:
+            raise ValueError(
+                self.tr(
+                    "Bitte gerade Bildmaße verwenden.",
+                    "Please use even image dimensions.",
+                )
+            )
+        if s.target == "bd3d":
+            if (
+                s.container not in ("iso", "m2ts")
+                or s.audio not in ("pcm", "none")
+                or s.bitrate not in (20, 25, 30, 35, 40)
+            ):
+                raise ValueError(
+                    self.tr(
+                        "Blu-ray erfordert ISO/M2TS, LPCM oder ohne Ton und 20/25/30/35/40 Mbit/s.",
+                        "Blu-ray requires ISO/M2TS, LPCM or no audio and 20/25/30/35/40 Mbit/s.",
+                    )
+                )
+        elif (
+            s.container not in ("mp4", "mkv")
+            or s.audio == "pcm"
+            or (s.container == "mp4" and (s.audio == "flac" or s.codec == "h265"))
+        ):
+            raise ValueError(
+                self.tr(
+                    "Container, Codec und Tonformat sind nicht kompatibel.",
+                    "Container, codec and audio format are incompatible.",
+                )
+            )

@@ -1,5 +1,7 @@
 # DiaDoris
 
+The desktop interface and title editor use Tk. Preview and export render titles with Pillow.
+
 DiaDoris is a local stereoscopic slide-show editor for photos, editable titles,
 graphics, short or long video inserts, music and spoken commentary. It uses four
 vertical track groups rather than a conventional horizontal timeline.
@@ -69,7 +71,7 @@ frames; it does not synthesize motion. No real-time performance guarantee is mad
 
 Python 3.12, `pip install -r requirements.txt`, FFmpeg/ffprobe, then
 `python run_diadoris.py`. On Windows, place FFmpeg under `tools/ffmpeg/bin`.
-Run `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v` for the
+Run `xvfb-run -a python -m unittest discover -s tests -v` for the
 portable model, rendering, audio, video and export tests.
 
 The pinned download scripts are build-time tools only. The Windows workflow also

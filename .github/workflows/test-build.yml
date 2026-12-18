@@ -13,7 +13,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      QT_QPA_PLATFORM: offscreen
       OPENBLAS_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@v4
@@ -28,15 +27,14 @@ jobs:
             fi
           done
           sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
-          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y ffmpeg libegl1 libopengl0 libpulse0 libxkbcommon0
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y ffmpeg xvfb xauth python3-tk libportaudio2
       - run: python -m pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -v
+      - run: xvfb-run -a python -m unittest discover -s tests -v
   windows:
     needs: tests
     runs-on: windows-latest
     timeout-minutes: 40
     env:
-      QT_QPA_PLATFORM: offscreen
       OPENBLAS_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@v4
@@ -52,7 +50,8 @@ jobs:
       - name: Check packaged application
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath ./dist/DiaDoris/DiaDoris.exe -ArgumentList @('--self-test', 'smoke.json') -Wait -PassThru
+          Expand-Archive (Get-ChildItem dist/DiaDoris_*_Test_Windows_x64.zip).FullName -DestinationPath extracted
+          $p = Start-Process -FilePath ./extracted/DiaDoris/DiaDoris.exe -ArgumentList @('--self-test', 'smoke.json') -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Packaged application failed its self-test' }
           $r = Get-Content smoke.json | ConvertFrom-Json
           if (-not $r.ok) { throw 'Packaged application did not validate' }

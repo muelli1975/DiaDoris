@@ -14,7 +14,7 @@ from diadoris import __version__
 def main():
     subprocess.run([sys.executable,str(ROOT/'scripts/create_demo.py')],check=True)
     args=[sys.executable,'-m','PyInstaller','--noconfirm','--clean','--windowed','--onedir','--name','DiaDoris',
-          '--contents-directory','.','--collect-all','pillow_heif','--hidden-import','transcora.core.bd3d_export',
+          '--contents-directory','.','--collect-all','tkinterdnd2','--collect-all','_sounddevice_data','--collect-all','pillow_heif','--hidden-import','transcora.core.bd3d_export',
           '--hidden-import','diadoris.video','--add-data',str(ROOT/'presets')+':presets',
           '--add-data',str(ROOT/'reference')+':reference',str(ROOT/'run_diadoris.py')]
     args[-1:-1]=['--add-data',str(ROOT/'assets')+':assets']
@@ -28,11 +28,11 @@ def main():
         shutil.copytree(ROOT/name,source/name,ignore=shutil.ignore_patterns('__pycache__'),dirs_exist_ok=True)
     for name in ('run_diadoris.py','requirements.txt','requirements-build.txt','README.md','README_DE.md','LICENSE','THIRD_PARTY.md'):shutil.copy2(ROOT/name,source/name)
     licenses=folder/'licenses';licenses.mkdir(exist_ok=True)
-    for name in ('PySide6','PySide6_Essentials','PySide6_Addons','shiboken6','Pillow','numpy','pillow-heif'):
+    for name in ('tkinterdnd2','sounddevice','cffi','pycparser','Pillow','numpy','pillow-heif'):
         try:
             dist=importlib.metadata.distribution(name)
             for file in dist.files or []:
-                if '.dist-info/licenses/' in str(file).lower():
+                if '.dist-info/' in str(file).lower() and ('license' in file.name.lower() or 'copying' in file.name.lower()):
                     out=licenses/name/Path(str(file).split('/licenses/',1)[-1]);out.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(dist.locate_file(file),out)
         except importlib.metadata.PackageNotFoundError:pass
     path=ROOT/'dist'/f'DiaDoris_{__version__}_Test_Windows_x64.zip'

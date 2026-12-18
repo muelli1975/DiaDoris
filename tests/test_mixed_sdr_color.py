@@ -1,20 +1,17 @@
 """Compare the same gray chart as photo and Rec.709 video in one actual show."""
 import os
-os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 from PIL import Image
-from PySide6.QtWidgets import QApplication
 from diadoris.model import Project,Slide
 from diadoris.render import Renderer
 from diadoris.video import inspect_video
 from diadoris.export import export_project,ExportSettings
 from transcora.core.toolchain import Toolchain
 
-APP=QApplication.instance() or QApplication([])
 
 
 class MixedSDRTests(unittest.TestCase):

@@ -1,4 +1,5 @@
-PySide6==6.12.0
+tkinterdnd2==0.4.3
+sounddevice==0.5.3
 Pillow==13.0.0
 numpy==2.3.5
 pillow-heif==1.4.0

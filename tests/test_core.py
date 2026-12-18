@@ -11,8 +11,6 @@ import wave
 import zipfile
 from unittest.mock import patch
 
-os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
-from PySide6.QtWidgets import QApplication
 import numpy as np
 from PIL import Image
 from diadoris.model import Project,Slide,Clip,Title,Element,GRADIENTS,save_project,load_project,backup_project
@@ -23,7 +21,6 @@ from diadoris.export import export_project,ExportSettings
 from transcora.core.engine import Cancelled,methods
 from transcora.core.toolchain import Toolchain
 
-APP=QApplication.instance() or QApplication([])
 
 
 class ProjectTests(unittest.TestCase):

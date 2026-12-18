@@ -3,9 +3,10 @@
 DiaDoris is MIT licensed. Third-party components retain their respective licences.
 
 - Python, PSF licence.
-- PySide6 / Qt for Python / Shiboken, LGPLv3/GPL/commercial licensing as supplied
-  by upstream. The portable package keeps Qt libraries separate and includes
-  upstream licence files. See https://doc.qt.io/qtforpython-6/licenses.html .
+- Tcl/Tk and Tkinter provide the desktop interface. TkinterDnD2 and TkDND
+  handle file drops. Their upstream notices accompany the runtime.
+- python-sounddevice and PortAudio provide stereo output. CFFI and pycparser
+  are included with the Python bindings.
 - Pillow, HPND; NumPy, BSD; pillow-heif, BSD-3-Clause, with its upstream libheif
   dependencies. Wheel licence files are copied into `licenses/` during packaging.
 - FFmpeg and its linked libraries: the pinned build's own licence/readme files

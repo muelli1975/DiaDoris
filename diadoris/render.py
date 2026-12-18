@@ -6,24 +6,16 @@ import io
 import math
 import numpy as np
 from PIL import Image, ImageCms, ImageFilter, ImageOps
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter, QPainterPath, QPen
+from functools import lru_cache
+import os
+import sys
+from PIL import ImageFont, ImageDraw
 
 try:
     import pillow_heif
     pillow_heif.register_heif_opener()
 except ImportError:
     pass
-
-
-def pil_to_qimage(image):
-    image=image.convert('RGBA')
-    return QImage(image.tobytes(),image.width,image.height,image.width*4,QImage.Format.Format_RGBA8888).copy()
-
-
-def qimage_to_pil(image):
-    image=image.convertToFormat(QImage.Format.Format_RGBA8888)
-    return Image.frombytes('RGBA',(image.width(),image.height()),bytes(image.constBits()),'raw','RGBA',image.bytesPerLine())
 
 
 def normalize(image):
@@ -69,29 +61,73 @@ def linear_blend(a,b,weight):
     return Image.fromarray(np.clip(np.rint(v*255),0,255).astype('uint8'),'RGB').convert('RGBA')
 
 
+@lru_cache(maxsize=1)
+def installed_fonts():
+    roots = []
+    if sys.platform == 'win32':
+        roots = [Path(os.environ['WINDIR']) / 'Fonts',
+                 Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'Microsoft/Windows/Fonts']
+    elif sys.platform == 'darwin':
+        roots = [Path('/System/Library/Fonts'), Path('/Library/Fonts'), Path.home() / 'Library/Fonts']
+    else:
+        roots = [Path('/usr/share/fonts'), Path('/usr/local/share/fonts'), Path.home() / '.fonts',
+                 Path.home() / '.local/share/fonts']
+    fonts = {}
+    for folder in roots:
+        if not folder.is_dir():
+            continue
+        for path in folder.rglob('*'):
+            if path.suffix.lower() not in ('.ttf', '.otf', '.ttc', '.otc'):
+                continue
+            for index in range(256 if path.suffix.lower() in ('.ttc', '.otc') else 1):
+                try:
+                    face = ImageFont.truetype(str(path), 12, index=index)
+                    family, style = face.getname()
+                except (OSError, ValueError):
+                    break
+                style = style.casefold()
+                key = (family.casefold(), 'bold' in style, 'italic' in style or 'oblique' in style)
+                if key not in fonts or style in ('regular', 'normal', 'book', 'bold', 'italic', 'bold italic'):
+                    fonts[key] = (str(path), index)
+    return fonts
+
+
+@lru_cache(maxsize=96)
+def title_font(family, bold, italic, pixels):
+    fonts = installed_fonts()
+    for name in (family, 'Segoe UI', 'Arial', 'DejaVu Sans', 'Liberation Sans'):
+        for weight, slant in ((bold, italic), (bold, False), (False, italic), (False, False)):
+            spec = fonts.get((name.casefold(), weight, slant))
+            if spec:
+                return ImageFont.truetype(spec[0], pixels, index=spec[1])
+    return ImageFont.load_default(size=pixels)
+
+
 def text_bitmap(element, scale):
-    font=QFont(element.font)
-    font.setPixelSize(max(1,round(element.size*scale)))
-    font.setBold(element.bold);font.setItalic(element.italic)
-    metrics=QFontMetricsF(font)
-    lines=element.text.splitlines() or [' ']
-    widths=[metrics.horizontalAdvance(line) for line in lines]
-    ow=element.outline*scale
-    pad=math.ceil(max(ow+3,element.shadow_blur*scale*3+abs(element.shadow_offset)*scale+3))
-    width=max(1,math.ceil(max(widths))+pad*2)
-    height=max(1,math.ceil(metrics.height()*1.2*len(lines))+pad*2)
-    image=QImage(width,height,QImage.Format.Format_RGBA8888);image.fill(Qt.GlobalColor.transparent)
-    painter=QPainter(image);painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    path=QPainterPath()
-    for i,(line,w) in enumerate(zip(lines,widths)):
-        x=pad+({'left':0.,'right':max(widths)-w}.get(element.align,(max(widths)-w)/2))
-        path.addText(x,pad+metrics.ascent()+i*metrics.height()*1.2,font,line)
-    if ow:
-        painter.setPen(QPen(QColor('black'),ow*2,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap,Qt.PenJoinStyle.RoundJoin))
-        painter.setBrush(QColor(element.color));painter.drawPath(path)
-    else:painter.fillPath(path,QColor(element.color))
-    painter.end()
-    result=qimage_to_pil(image)
+    font = title_font(element.font, element.bold, element.italic, max(1, round(element.size * scale)))
+    lines = element.text.splitlines() or [' ']
+    widths = [font.getlength(line) for line in lines]
+    ascent, descent = font.getmetrics()
+    step = (ascent + descent) * 1.2
+    stroke = round(element.outline * scale)
+    positions = []
+    for i, (line, width) in enumerate(zip(lines, widths)):
+        offset = max(widths) - width
+        x = {'left': 0, 'right': offset}.get(element.align, offset / 2)
+        positions.append((x, i * step + ascent))
+    boxes = [(x + l, y + t, x + r, y + b)
+             for line, (x, y) in zip(lines, positions)
+             for l, t, r, b in [font.getbbox(line, anchor='ls', stroke_width=stroke)]]
+    pad = math.ceil(element.shadow_blur * scale * 3 + abs(element.shadow_offset) * scale + 3)
+    left = math.floor(min(box[0] for box in boxes)) - pad
+    top = math.floor(min(box[1] for box in boxes)) - pad
+    width = math.ceil(max(box[2] for box in boxes)) + pad - left
+    height = math.ceil(max(box[3] for box in boxes)) + pad - top
+    result = Image.new('RGBA', (max(1, width), max(1, height)))
+    draw = ImageDraw.Draw(result)
+    for line, (x, y) in zip(lines, positions):
+        draw.text((x-left, y-top), line, font=font, anchor='ls', fill=element.color,
+                  stroke_width=stroke, stroke_fill='black')
     if element.shadow:
         alpha=result.getchannel('A').filter(ImageFilter.GaussianBlur(element.shadow_blur*scale))
         alpha=alpha.point(lambda x:round(x*element.shadow_opacity))

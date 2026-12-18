@@ -1,5 +1,7 @@
 # DiaDoris
 
+Die Desktopoberfläche und der Titeleditor verwenden Tk. Vorschau und Export rendern Titel mit Pillow.
+
 DiaDoris erstellt stereoskopische Diaschauen aus Fotos, bearbeitbaren Titeln,
 Grafiken, Videoclips, Musik und Kommentaren. Vier vertikale Spurgruppen ersetzen
 eine klassische horizontale Timeline.
