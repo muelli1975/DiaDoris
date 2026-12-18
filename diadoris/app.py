@@ -1497,6 +1497,14 @@ def main():
             assert Renderer(p).frame(0.05)[0].size == (160, 90)
             with tempfile.TemporaryDirectory() as folder:
                 window = MainWindow(Path(folder) / "config")
+                if getattr(sys, "frozen", False):
+                    demo = Path(sys.executable).parent / "examples" / "Example.dido"
+                    if not demo.is_file() or load_project(demo).missing():
+                        raise ValueError("Missing portable example or project media")
+                    window.open_project(path=demo)
+                    assert window.path == demo and window.project.audio1
+                    window.position = window.project.duration / 2
+                    window.request_preview()
                 window.update()
                 window.close()
                 file = Path(folder) / "test.dido"

@@ -78,7 +78,7 @@ class FormDialog(tk.Toplevel):
             var = tk.StringVar(self, str(value))
             self.bounds[key] = (
                 bounds,
-                int if key in ("width", "height", "bitrate", "crf") else float,
+                int if key in ("width", "height") else float,
             )
             widget = ttk.Spinbox(
                 self.form,
