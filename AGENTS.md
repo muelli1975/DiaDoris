@@ -9,7 +9,7 @@ nominal boundaries without shortening the sum of slide durations. Video inserts
 currently use cuts at their boundaries, with fades inside the selected range.
 
 Keep preview and export on the same composition model. Preserve image alpha
-until final composition and preserve paired-eye geometry. The inherited TransCora
+until final composition and preserve the geometry of the stereo pair. The inherited TransCora
 core is a pinned dependency; do not casually edit its established processing math.
 
 Public default documentation is English, with German in README_DE.md. UI strings
@@ -23,6 +23,8 @@ unless the user explicitly requests it. Build artifacts are appropriate for test
 Treat Christoph's explicit decisions as requirements for implementation, test builds and releases. Preserve their intent when choosing tools or languages. Before editing, check the relevant agreements. Before building, check the actual diff, entry point and build command against them. If a concrete technical obstacle requires a departure, explain the conflict and obtain Christoph's agreement before implementing it.
 
 Follow the windowed PyInstaller build in `scripts/build_windows.py`. Introducing an additional application starter, wrapper or bootstrap process requires Christoph's prior agreement in any language.
+
+In UI text, documentation and release notes, call the images in a stereo pair "linkes Halbbild" and "rechtes Halbbild" in German and "left view" and "right view" in English.
 
 ## Release notes
 

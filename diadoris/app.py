@@ -344,7 +344,7 @@ class MainWindow(TkinterDnD.Tk):
                 "Anaglyph",
                 self.tr("Parallelblick", "Parallel view"),
                 self.tr("Kreuzblick", "Cross view"),
-                self.tr("Linkes Bild", "Left eye"),
+                self.tr("Linkes Halbbild", "Left view"),
             ],
         )
         self.mode.current(0)
@@ -448,7 +448,7 @@ class MainWindow(TkinterDnD.Tk):
             f"{len(self.project.slides)} "
             + self.tr("Einträge", "entries")
             + f" · {timestamp(self.project.duration)} · {self.project.width} × {self.project.height} / "
-            + self.tr("Auge", "eye")
+            + self.tr("Halbbild", "view")
         )
         self.title(
             f"DiaDoris {__version__} · "

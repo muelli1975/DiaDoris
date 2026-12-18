@@ -21,7 +21,7 @@ does not download components or require an account.
 Open `examples/Example.dido` for an editable demonstration made from original
 calibration graphics and a quiet calibration tone. Add media files to Track 1;
 normal images default to 2D, while explicit `_sbs`, `-lr`, `-rl`, JPS and PNS
-sources default to Full-SBS. Unmarked JPS/PNS files assume right-eye-first, as in
+sources default to Full-SBS. Unmarked JPS/PNS files assume the right view comes first, as in
 TransCora; an explicit filename marker takes precedence. Established TransCora
 Full/Half SBS/OU filename markers are also recognized. Check **Source layout**
 and **Swap L/R** in Properties.
@@ -48,7 +48,7 @@ HDR conversion and MVC/MV-HEVC video input are outside this initial importer.
   stereo sample peaks on a real -60 to 0 dBFS scale; click to clear held peaks.
 - Export presets cover Full/Half SBS/OU, anaglyphs and Windows Blu-ray 3D.
   Video bitrates are shown in Mbit/s. The default is Full-SBS with 1920 × 1080
-  pixels per eye, H.264 MP4 at 20 Mbit/s, AAC-LC stereo at 48 kHz/320 kbit/s.
+  pixels per view, H.264 MP4 at 20 Mbit/s, AAC-LC stereo at 48 kHz/320 kbit/s.
 - All 17 TransCora matrix/pipeline anaglyph methods are reused. CIELAB is not an
   export option. Blu-ray ISO/M2TS uses the inherited TransCora MVC path.
 - `.dido` projects reference source media. ZIP backup includes referenced media,

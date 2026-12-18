@@ -44,7 +44,7 @@ in 2D oder SBS/OU. HDR-Umwandlung und MVC/MV-HEVC-Videoimport sind noch nicht en
   absenken. Die Pegelanzeige zeigt Sample-Spitzen von -60 bis 0 dBFS; ein Klick
   löscht gespeicherte Spitzen und Übersteuerungsmarkierungen.
 - Exportvorgaben für Full-/Half-SBS/OU, Anaglyphen und Windows-Blu-ray-3D.
-  Videobitrate in Mbit/s. Standard: Full-SBS mit 1920 × 1080 je Auge, MP4/H.264
+  Videobitrate in Mbit/s. Standard: Full-SBS mit 1920 × 1080 je Halbbild, MP4/H.264
   mit 20 Mbit/s und AAC-LC, Stereo, 48 kHz, 320 kbit/s.
 - Die 17 Anaglyphenverfahren und die Blu-ray-ISO-/M2TS-Strecke stammen aus
   TransCora. CIELAB gehört nicht zur Videoausgabe.

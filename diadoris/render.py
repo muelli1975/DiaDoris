@@ -32,7 +32,7 @@ def normalize(image):
 
 
 def fit_image(image, size, mode='fit', cx=.5, cy=.5):
-    """Crop coordinates shared between eyes, with proportional resizing."""
+    """Crop coordinates shared between views, with proportional resizing."""
     if mode=='crop':
         return ImageOps.fit(image,size,Image.Resampling.LANCZOS,centering=(cx,cy))
     scaled=ImageOps.contain(image,size,Image.Resampling.LANCZOS)

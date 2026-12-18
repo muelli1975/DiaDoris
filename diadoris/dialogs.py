@@ -154,8 +154,8 @@ class ProjectDialog(FormDialog):
         super().__init__(parent, tr("Projekteinstellungen", "Project settings"), tr)
         self.project = project
         for key, de, en, bounds in [
-            ("width", "Breite je Halbbild", "Width per eye", (16, 7680, 2)),
-            ("height", "Höhe je Halbbild", "Height per eye", (16, 4320, 2)),
+            ("width", "Breite je Halbbild", "Width per view", (16, 7680, 2)),
+            ("height", "Höhe je Halbbild", "Height per view", (16, 4320, 2)),
             (
                 "default_duration",
                 "Neue Bilder: Dauer (s)",
@@ -401,8 +401,8 @@ class ExportDialog(FormDialog):
                     ]
                 ],
             ),
-            ("width", "Breite je Halbbild", "Width per eye", (16, 7680, 2)),
-            ("height", "Höhe je Halbbild", "Height per eye", (16, 4320, 2)),
+            ("width", "Breite je Halbbild", "Width per view", (16, 7680, 2)),
+            ("height", "Höhe je Halbbild", "Height per view", (16, 4320, 2)),
             ("fps", "Bildrate", "Frame rate", choices(RATES)),
             (
                 "container",
