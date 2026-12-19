@@ -47,6 +47,32 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(window.status.get(), window.tr("Bereit", "Ready"))
         self.assertTrue("disabled" not in window.play.state())
 
+    def test_help_during_task(self):
+        app = self.root
+        for language in (0, 1):
+            app.switch_language(language)
+            app.start_task(lambda cancel, progress: cancel.wait(10), lambda _: None, "Working")
+            assert "disabled" not in app.help_button.state()
+            assert app.menu.entrycget(app.help_menu_index, "state") == "normal"
+            app.shortcut(app.help)
+            guide = app.controls_guide
+            assert guide.winfo_exists() and app.grab_current() is None
+            for width in (360, 860):
+                guide.geometry(f"{width}x260")
+                app.update()
+                panels = guide.panels
+                for key, action in panels.rows:
+                    assert key.winfo_rootx() + key.winfo_width() <= action.winfo_rootx()
+                    assert action.winfo_rootx() + action.winfo_width() <= panels.canvas.winfo_rootx() + panels.canvas.winfo_width()
+                    assert action.winfo_height() >= action.winfo_reqheight()
+                panels.canvas.yview_moveto(1)
+                app.update_idletasks()
+                assert panels.canvas.yview()[1] >= 0.99
+            guide.destroy()
+            self.assertIsNotNone(app.task)
+            app.cancel_task()
+            self.pump(0.15)
+
     def test_meter_calibration_is_dbfs(self):
         m = self.root.meter
         m.set_levels([0.5, 1.1])

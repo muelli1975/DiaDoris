@@ -32,6 +32,7 @@ from .render import Renderer, preview_pair
 from .video import VIDEO_EXTENSIONS, inspect_video
 from .audio import audio_duration, mix_audio, pcm16, RATE
 from .export import export_project
+from .controls_guide import show_guide
 from .dialogs import PropertiesDialog, ProjectDialog, ExportDialog
 from .titles import TitleEditor
 from .widgets import BG, GOLD, Preview, Meter, theme
@@ -276,6 +277,8 @@ class MainWindow(TkinterDnD.Tk):
         )
         action(view, "Raster durchschalten", "Cycle grid", "G", "<g>", self.cycle_grid)
         helpmenu = group("Hilfe", "Help")
+        self.help_menu_index = self.menu.index("end")
+        self.help_menu = helpmenu
         action(
             helpmenu, "Tastaturbefehle", "Keyboard shortcuts", "F1", "<F1>", self.help
         )
@@ -374,11 +377,12 @@ class MainWindow(TkinterDnD.Tk):
             ttk.Button(toolbar, text=self.tr(de, en), command=fn).pack(
                 side="left", padx=3
             )
-        ttk.Button(
+        self.help_button = ttk.Button(
             toolbar,
             text=self.tr("Tastaturbefehle · F1", "Keyboard shortcuts · F1"),
             command=self.help,
-        ).pack(side="right")
+        )
+        self.help_button.pack(side="right")
         self.table = TrackTable(lower, self)
         self.table.pack(fill="both", expand=True)
         bottom = ttk.Frame(self.body)
@@ -411,13 +415,19 @@ class MainWindow(TkinterDnD.Tk):
             self.bind(seq, lambda e, fn=fn: self.shortcut(fn))
 
     def shortcut(self, command):
-        if not self.task:
+        if not self.task or command == self.help:
             command()
         return "break"
 
     def switch_language(self, index):
         self.stop()
+        guide = getattr(self, "controls_guide", None)
+        reopen_guide = guide is not None and guide.winfo_exists()
+        if reopen_guide:
+            guide.destroy()
         self.language = "en" if index else "de"
+        if reopen_guide:
+            self.help()
         self.build_ui()
         self.refresh()
         self.persist_settings()
@@ -548,7 +558,7 @@ class MainWindow(TkinterDnD.Tk):
         def visit(w):
             if (
                 isinstance(w, (ttk.Button, ttk.Combobox, ttk.Scale))
-                and w != self.cancel_button
+                and w not in (self.cancel_button, self.help_button)
             ):
                 w.state(["disabled"] if busy else ["!disabled"])
             for c in w.winfo_children():
@@ -556,7 +566,9 @@ class MainWindow(TkinterDnD.Tk):
 
         visit(self.body)
         for i in range(self.menu.index("end") + 1):
-            self.menu.entryconfigure(i, state="disabled" if busy else "normal")
+            if i != self.help_menu_index:
+                self.menu.entryconfigure(i, state="disabled" if busy else "normal")
+        self.help_menu.entryconfigure(1, state="disabled" if busy else "normal")
 
     def cancel_task(self):
         if self.task:
@@ -1438,11 +1450,40 @@ class MainWindow(TkinterDnD.Tk):
         self.begin_play()
 
     def help(self):
-        text = self.tr(
-            "PROJEKT\nStrg+N / Strg+O: Neu / Öffnen\nStrg+S / Strg+Umschalt+S: Speichern / Speichern unter\nStrg+Umschalt+B: ZIP-Sicherung\nStrg+Z / Strg+Y: Rückgängig / Wiederholen\n\nLISTE\nStrg+I: Dateien zur aktiven Spur hinzufügen\nStrg+Umschalt+T: Titel hinzufügen\nStrg+A: Aktive Spur markieren\nAlt+↑/↓: Auswahl umordnen\nBild auf / Bild ab: Vorheriger / nächster Eintrag\nEnter / Doppelklick: Eigenschaften\nEntf: Aus Projekt entfernen\nRechtsklick: Dauer, Übergänge, Zeiten und Blenden\n\nVORSCHAU\nLeertaste: Wiedergabe / Pause\nF11 / Esc: Vollbild / verlassen\nG / Umschalt+G: Raster durchschalten / aus\nStrg+Umschalt+H: Safe Area\nPegelanzeige: Sample-Peak in dBFS; Klick löscht Spitzen und Übersteuerungsanzeige.\n\nTITEL\nEigene F1-Hilfe im Titeleditor. Tiefenwirkung und Ebenenreihenfolge bewusst aufeinander abstimmen.",
-            "PROJECT\nCtrl+N / Ctrl+O: New / Open\nCtrl+S / Ctrl+Shift+S: Save / Save as\nCtrl+Shift+B: ZIP backup\nCtrl+Z / Ctrl+Y: Undo / Redo\n\nLIST\nCtrl+I: Add files to active track\nCtrl+Shift+T: Add title\nCtrl+A: Select active track\nAlt+↑/↓: Reorder selection\nPage Up / Page Down: Previous / next entry\nEnter / double click: Properties\nDelete: Remove from project\nRight click: Duration, transitions, timing and fades\n\nPREVIEW\nSpace: Play / pause\nF11 / Esc: Fullscreen / leave\nG / Shift+G: Cycle grid / off\nCtrl+Shift+H: Safe area\nMeter: sample peak in dBFS; click resets held peaks and clip indicators.\n\nTITLE\nSeparate F1 help in the title editor. Arrange stereo depth and layer order deliberately.",
+        tr = self.tr
+        groups = (
+            (
+                (tr('Projekt', 'Project'), (
+                    (tr('Strg+N / Strg+O', 'Ctrl+N / Ctrl+O'), tr('Neu / Öffnen', 'New / Open')),
+                    (tr('Strg+S / Strg+Umschalt+S', 'Ctrl+S / Ctrl+Shift+S'), tr('Speichern / Speichern unter', 'Save / Save as')),
+                    (tr('Strg+Umschalt+B', 'Ctrl+Shift+B'), tr('ZIP-Sicherung', 'ZIP backup')),
+                    (tr('Strg+Z / Strg+Y', 'Ctrl+Z / Ctrl+Y'), tr('Rückgängig / Wiederholen', 'Undo / Redo')),
+                )),
+                (tr('Liste', 'List'), (
+                    (tr('Strg+I', 'Ctrl+I'), tr('Dateien zur aktiven Spur hinzufügen', 'Add files to active track')),
+                    (tr('Strg+Umschalt+T', 'Ctrl+Shift+T'), tr('Titel hinzufügen', 'Add title')),
+                    (tr('Strg+A', 'Ctrl+A'), tr('Aktive Spur markieren', 'Select active track')),
+                    ('Alt+↑/↓', tr('Auswahl umordnen', 'Reorder selection')),
+                    (tr('Bild auf / Bild ab', 'Page Up / Page Down'), tr('Vorheriger / nächster Eintrag', 'Previous / next entry')),
+                    (tr('Enter / Doppelklick', 'Enter / double click'), tr('Eigenschaften', 'Properties')),
+                    (tr('Entf', 'Delete'), tr('Aus Projekt entfernen', 'Remove from project')),
+                    (tr('Rechtsklick', 'Right click'), tr('Dauer, Übergänge, Zeiten und Blenden', 'Duration, transitions, timing and fades')),
+                )),
+            ),
+            (
+                (tr('Vorschau', 'Preview'), (
+                    (tr('Leertaste', 'Space'), tr('Wiedergabe / Pause', 'Play / pause')),
+                    ('F11 / Esc', tr('Vollbild / verlassen', 'Fullscreen / leave')),
+                    (tr('G / Umschalt+G', 'G / Shift+G'), tr('Raster durchschalten / aus', 'Cycle grid / off')),
+                    (tr('Strg+Umschalt+H', 'Ctrl+Shift+H'), tr('Safe Area', 'Safe area')),
+                    (tr('Pegelanzeige', 'Meter'), tr('Sample-Peak in dBFS; Klick löscht Spitzen und Übersteuerungsanzeige.', 'sample peak in dBFS; click resets held peaks and clip indicators.')),
+                )),
+                (tr('Titel', 'Title'), (
+                    ('F1', tr('Eigene F1-Hilfe im Titeleditor. Tiefenwirkung und Ebenenreihenfolge bewusst aufeinander abstimmen.', 'Separate F1 help in the title editor. Arrange stereo depth and layer order deliberately.')),
+                )),
+            ),
         )
-        self.inform(self.tr("Tastaturbefehle", "Keyboard shortcuts"), text)
+        return show_guide(self, tr("Tastaturbefehle", "Keyboard shortcuts"), groups)
 
     def file_association(self):
         if os.name != "nt":

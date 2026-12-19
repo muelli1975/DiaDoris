@@ -10,7 +10,7 @@ from .model import Element, GRADIENTS
 from .render import Renderer, preview_pair
 from .widgets import Preview, GOLD
 from .dialogs import FormDialog, choices
-from .app_dialogs import showinfo
+from .controls_guide import show_guide
 
 IMAGE_TYPES = [
     ("Images", "*.png *.jpg *.jpeg *.webp *.tif *.tiff *.bmp *.jps *.pns *.mpo")
@@ -745,11 +745,22 @@ class TitleEditor(FormDialog):
         self.load_element()
 
     def help(self):
-        showinfo(
-            self.tr("Titel · Tastaturbefehle", "Title · keyboard shortcuts"),
-            self.tr(
-                "Pfeile: 1 Projektpixel\nUmschalt + Pfeile: 5 Pixel\nStrg + Pfeile: 10 Pixel\nStrg + Umschalt + ↑/↓: Grafikgröße\nStrg + R: Originalgröße\nStrg + Umschalt + R: In Titelbereich einpassen\nStrg + Mausrad: Grafikgröße, zusätzlich Alt: fein\nG / Umschalt + G: Raster durchschalten / aus\nAlt beim Ziehen: ohne Magnet\nStrg + Z: Rückgängig\n\nNegative Tiefe: vor dem Scheinfenster. Positive Tiefe: dahinter. Ebenenreihenfolge und Tiefe bewusst aufeinander abstimmen.",
-                "Arrows: 1 project pixel\nShift + arrows: 5 pixels\nCtrl + arrows: 10 pixels\nCtrl + Shift + ↑/↓: graphic size\nCtrl + R: original size\nCtrl + Shift + R: fit title area\nCtrl + wheel: graphic size, add Alt for fine steps\nG / Shift + G: cycle grid / off\nAlt while dragging: no snapping\nCtrl + Z: undo\n\nNegative depth: in front of the screen. Positive depth: behind it. Arrange layer order and depth deliberately.",
-            ),
-            parent=self,
+        tr = self.tr
+        sections = (
+            (tr('Titeleditor', 'Title editor'), (
+                (tr('Pfeile', 'Arrows'), tr('1 Projektpixel', '1 project pixel')),
+                (tr('Umschalt + Pfeile', 'Shift + arrows'), tr('5 Pixel', '5 pixels')),
+                (tr('Strg + Pfeile', 'Ctrl + arrows'), tr('10 Pixel', '10 pixels')),
+                (tr('Strg + Umschalt + ↑/↓', 'Ctrl + Shift + ↑/↓'), tr('Grafikgröße', 'graphic size')),
+                (tr('Strg + R', 'Ctrl + R'), tr('Originalgröße', 'original size')),
+                (tr('Strg + Umschalt + R', 'Ctrl + Shift + R'), tr('In Titelbereich einpassen', 'fit title area')),
+                (tr('Strg + Mausrad', 'Ctrl + wheel'), tr('Grafikgröße, zusätzlich Alt: fein', 'graphic size, add Alt for fine steps')),
+                (tr('G / Umschalt + G', 'G / Shift + G'), tr('Raster durchschalten / aus', 'cycle grid / off')),
+                (tr('Alt beim Ziehen', 'Alt while dragging'), tr('ohne Magnet', 'no snapping')),
+                (tr('Strg + Z', 'Ctrl + Z'), tr('Rückgängig', 'undo')),
+            )),
+            (tr('Stereotiefe', 'Stereo depth'), (
+                (tr('Tiefe', 'Depth'), tr('Negative Tiefe: vor dem Scheinfenster. Positive Tiefe: dahinter. Ebenenreihenfolge und Tiefe bewusst aufeinander abstimmen.', 'Negative depth: in front of the screen. Positive depth: behind it. Arrange layer order and depth deliberately.')),
+            )),
         )
+        return show_guide(self, tr("Titel · Tastaturbefehle", "Title · keyboard shortcuts"), (sections,))
