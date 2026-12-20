@@ -139,6 +139,9 @@ class MainWindow(TkinterDnD.Tk):
 
     def __init__(self, configdir=None):
         super().__init__()
+        if sys.platform == "win32":
+            self.withdraw()
+            self.attributes("-alpha", 0.0)
         theme(self)
         self.geometry("1480x980")
         self.minsize(980, 680)
@@ -188,6 +191,14 @@ class MainWindow(TkinterDnD.Tk):
         self.poll_id = self.after(30, self.poll)
         self.autosave_id = self.after(30000, self.autosave)
         self.after_idle(self.offer_recovery)
+
+        if sys.platform == "win32":
+            # Realize the client area and lay out its children before the first visible frame.
+            self.deiconify()
+            self.update()
+            if self.tk.call("info", "commands", str(self)):
+                self.update_idletasks()
+                self.attributes("-alpha", 1.0)
 
     def tr(self, de, en=None):
         return de if self.language == "de" else en or de
