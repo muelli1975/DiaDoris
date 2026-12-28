@@ -135,3 +135,11 @@ if __name__=='__main__':
     finally:scale(96)
     if not all(r.get('monitor')==r['target'] and r.get('responsive') and r.get('probe',{}).get('complete') for r in rows):
         raise SystemExit('Incomplete EXE measurements. Inspect results.json.')
+
+    if os.getenv('UI05_REVIEW'):
+        for row in rows:
+            expected = 'F1 · Bedienhilfe' if row['lang'] == 'de' else 'F1 · Controls'
+            label, (left, top, right, bottom) = row['help_button']
+            assert label == expected and row.get('help_return'), row
+            assert right - left >= 112 * row['target'] / 96 - 1
+            assert bottom - top >= 28 * row['target'] / 96 - 1

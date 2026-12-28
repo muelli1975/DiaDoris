@@ -394,12 +394,16 @@ class MainWindow(TkinterDnD.Tk):
             ttk.Button(toolbar, text=self.tr(de, en), command=fn).pack(
                 side="left", padx=3
             )
+        help_slot = ttk.Frame(toolbar)
+        help_slot.pack(side="right")
+        help_slot.columnconfigure(0, minsize=112)
+        help_slot.rowconfigure(0, minsize=28)
         self.help_button = ttk.Button(
-            toolbar,
+            help_slot,
             text=self.tr("F1 · Bedienhilfe", "F1 · Controls"),
             command=self.help,
         )
-        self.help_button.pack(side="right")
+        self.help_button.grid(row=0, column=0, sticky="nsew")
         self.table = TrackTable(lower, self)
         self.table.pack(fill="both", expand=True)
         bottom = ttk.Frame(self.body)
