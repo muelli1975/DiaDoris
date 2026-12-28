@@ -1,6 +1,7 @@
 """DiaDoris desktop application."""
 
 from __future__ import annotations
+from . import ui_standard as ui
 import copy
 import json
 import os
@@ -139,12 +140,15 @@ class MainWindow(TkinterDnD.Tk):
 
     def __init__(self, configdir=None):
         super().__init__()
+        ui.install(self)
         if sys.platform == "win32":
             self.withdraw()
             self.attributes("-alpha", 0.0)
         theme(self)
-        self.geometry("1480x980")
-        self.minsize(980, 680)
+        width = min(1480, self.winfo_screenwidth() - 40)
+        height = min(980, self.winfo_screenheight() - 90)
+        self.geometry(f"{width}x{height}")
+        self.minsize(min(980, width), min(680, height))
         self.project = Project()
         self.path = None
         self.dirty = False
@@ -407,10 +411,12 @@ class MainWindow(TkinterDnD.Tk):
             text=self.tr("Video exportieren …", "Export video …"),
             command=self.export,
         )
+        ui.action(self.export_button, "start")
         self.export_button.pack(side="right")
         self.cancel_button = ttk.Button(
             bottom, text=self.tr("Abbrechen", "Cancel"), command=self.cancel_task
         )
+        ui.action(self.cancel_button, "danger")
         self.progress = ttk.Progressbar(bottom, length=160, maximum=100)
         for seq, fn in [
             ("<space>", self.toggle_play),
