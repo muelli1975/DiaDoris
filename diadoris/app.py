@@ -190,6 +190,7 @@ class MainWindow(TkinterDnD.Tk):
         self.worker = PreviewWorker(self.events)
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.build_ui()
+        ui.fit_window(self, 1480, 980, (980, 680), menu=True)
         self.worker.start()
         self.refresh()
         self.poll_id = self.after(30, self.poll)
@@ -324,20 +325,21 @@ class MainWindow(TkinterDnD.Tk):
             lambda _: self.switch_language(self.lang_widget.current()),
         )
         split = ttk.Panedwindow(self.body, orient="vertical")
-        split.pack(fill="both", expand=True, pady=6)
+        # Allocate the fixed export row before giving the remaining space to the panes.
         upper = ttk.Frame(split)
         lower = ttk.Frame(split)
         split.add(upper, weight=3)
         split.add(lower, weight=2)
         previewrow = ttk.Frame(upper)
-        previewrow.pack(fill="both", expand=True)
+
         self.preview = Preview(previewrow, width=640, height=350)
         self.preview.pack(side="left", fill="both", expand=True)
         self.preview.bind("<Double-1>", lambda _: self.toggle_play())
         self.meter = Meter(previewrow, self.preview)
         self.meter.pack(side="left", fill="y")
         controls = ttk.Frame(upper)
-        controls.pack(fill="x", pady=4)
+        controls.pack(side="bottom", fill="x", pady=4)
+        previewrow.pack(fill="both", expand=True)
         self.play = ttk.Button(
             controls, text=self.tr("Wiedergabe", "Play"), command=self.toggle_play
         )
@@ -394,14 +396,15 @@ class MainWindow(TkinterDnD.Tk):
             )
         self.help_button = ttk.Button(
             toolbar,
-            text=self.tr("Tastaturbefehle · F1", "Keyboard shortcuts · F1"),
+            text=self.tr("F1 · Bedienhilfe", "F1 · Controls"),
             command=self.help,
         )
         self.help_button.pack(side="right")
         self.table = TrackTable(lower, self)
         self.table.pack(fill="both", expand=True)
         bottom = ttk.Frame(self.body)
-        bottom.pack(fill="x")
+        bottom.pack(side="bottom", fill="x")
+        split.pack(fill="both", expand=True, pady=6)
         self.status = tk.StringVar(self, self.tr("Bereit", "Ready"))
         ttk.Label(bottom, textvariable=self.status).pack(
             side="left", expand=True, fill="x"
