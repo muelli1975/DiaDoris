@@ -1,0 +1,21 @@
+name: Windows display verification for UI 0.4
+on:
+  push:
+    branches: [development/0.2]
+    paths: ['.github/workflows/ui-display.yml']
+permissions:
+  contents: read
+jobs:
+  display:
+    strategy:
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          python tests/ui_display.py
+        shell: powershell
