@@ -188,8 +188,11 @@ class Meter(tk.Canvas):
             y = top + min(60, max(0, -self.peaks[i])) * h / 60
             self.create_line(x, y, x + px(15), y, fill=TEXT)
             self.create_text(x + px(7), top + h + px(9), text="LR"[i], fill=TEXT)
+        # On short, high-DPI previews three dB can be less than one digit high.
+        # Keep each number at its exact level and offset only the crowded label.
         for level in (0, -3, -6, -12, -18, -24, -36, -48, -60):
-            self.create_text(px(65), top - level * h / 60, text=str(level), fill=TEXT)
+            x = px(80) if level == -3 and px(96) > 96 and h / 20 < px(12) else px(65)
+            self.create_text(x, top - level * h / 60, text=str(level), fill=TEXT)
 
 
 class ScrollPanel(ttk.Frame):
