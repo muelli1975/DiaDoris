@@ -311,15 +311,17 @@ class MainWindow(TkinterDnD.Tk):
         header = ttk.Frame(self.body)
         header.pack(fill="x")
         ttk.Label(
-            header, text="DiaDoris", foreground=GOLD, font=("TkDefaultFont", 18, "bold")
+            header, text="DiaDoris", foreground=GOLD, font=ui.heading_font(self)
         ).pack(side="left")
         self.info = tk.StringVar(self)
-        ttk.Label(header, textvariable=self.info).pack(side="left", padx=10)
         self.lang_widget = ttk.Combobox(
             header, values=["Deutsch", "English"], state="readonly", width=10
         )
         self.lang_widget.current(self.language == "en")
         self.lang_widget.pack(side="right")
+        ttk.Label(header, textvariable=self.info, anchor="w").pack(
+            side="left", fill="x", expand=True, padx=10
+        )
         self.lang_widget.bind(
             "<<ComboboxSelected>>",
             lambda _: self.switch_language(self.lang_widget.current()),
