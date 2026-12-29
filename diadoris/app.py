@@ -487,7 +487,7 @@ class MainWindow(TkinterDnD.Tk):
             + self.tr("Halbbild", "view")
         )
         self.title(
-            f"DiaDoris {__version__} · "
+            f"DiaDoris – {__version__} · "
             + (self.path.name if self.path else self.tr("Neues Projekt", "New project"))
             + (" *" if self.dirty else "")
         )
