@@ -7,6 +7,7 @@ from tkinter import ttk, font
 from PIL import ImageTk
 from tkinterdnd2 import DND_FILES
 from .render import Renderer, fit_image
+from .windows_dpi import pixels
 from .widgets import BG, PANEL, TEXT, GOLD, LINE
 
 
@@ -14,9 +15,10 @@ class TrackTable(ttk.Frame):
     def __init__(self, parent, owner):
         super().__init__(parent)
         self.owner = owner
+        self.px = px = pixels(self)
         self.xs = [
             0,
-            *accumulate((245, 80, 116, 205, 75, 75, 180, 75, 75, 180, 75, 75, 125)),
+            *accumulate(map(px, (245, 80, 116, 205, 75, 75, 180, 75, 75, 180, 75, 75, 125))),
         ]
         self.ys = [0]
         self.data = {}
@@ -24,7 +26,7 @@ class TrackTable(ttk.Frame):
         self.current_row = -1
         self.column = 0
         self.drag = None
-        self.header = tk.Canvas(self, height=51, bg=PANEL, highlightthickness=0)
+        self.header = tk.Canvas(self, height=px(51), bg=PANEL, highlightthickness=0)
         self.canvas = tk.Canvas(self, bg=BG, takefocus=True, highlightthickness=0)
         self.header.grid(row=0, column=0, sticky="ew")
         self.canvas.grid(row=1, column=0, sticky="nsew")
@@ -72,9 +74,9 @@ class TrackTable(ttk.Frame):
         ]
         for c, label in enumerate(labels):
             self.header.create_text(
-                self.xs[c] + 6, 38, anchor="w", text=label, fill=TEXT
+                self.xs[c] + px(6), px(38), anchor="w", text=label, fill=TEXT
             )
-            self.header.create_line(self.xs[c], 26, self.xs[c], 51, fill=LINE)
+            self.header.create_line(self.xs[c], px(26), self.xs[c], px(51), fill=LINE)
         for c, label in [
             (0, tr("Spur 1 · Hauptbilder und Videos", "Track 1 · Images and videos")),
             (
@@ -88,9 +90,9 @@ class TrackTable(ttk.Frame):
             (12, tr("Zeit", "Time")),
         ]:
             self.header.create_text(
-                self.xs[c] + 6, 13, anchor="w", text=label, fill=GOLD
+                self.xs[c] + px(6), px(13), anchor="w", text=label, fill=GOLD
             )
-        self.header.configure(scrollregion=(0, 0, self.xs[-1], 51))
+        self.header.configure(scrollregion=(0, 0, self.xs[-1], px(51)))
 
     def scroll_x(self, *args):
         self.canvas.xview(*args)
@@ -175,7 +177,9 @@ class TrackTable(ttk.Frame):
         self.photos = []
         self.ys = [0]
         o.rows = []
-        thumbnail = Renderer(p, (96, 54))
+        px = self.px
+        thumb_size = px(96), px(54)
+        thumbnail = Renderer(p, thumb_size)
         font_ = font.nametofont("TkDefaultFont", root=self)
 
         def draw(row, col, text, key=None, picture=None):
@@ -195,15 +199,15 @@ class TrackTable(ttk.Frame):
             if picture is not None:
                 photo = ImageTk.PhotoImage(picture, master=self)
                 self.photos.append(photo)
-                self.canvas.create_image(l + 4, (t + b) / 2, image=photo, anchor="w")
-                l += photo.width() + 6
+                self.canvas.create_image(l + px(4), (t + b) / 2, image=photo, anchor="w")
+                l += photo.width() + px(6)
             label = text
-            if font_.measure(label) > r - l - 8:
-                while label and font_.measure(label + "…") > r - l - 8:
+            if font_.measure(label) > r - l - px(8):
+                while label and font_.measure(label + "…") > r - l - px(8):
                     label = label[:-1]
                 label += "…"
             self.canvas.create_text(
-                l + 4, (t + b) / 2, anchor="w", text=label, fill=TEXT
+                l + px(4), (t + b) / 2, anchor="w", text=label, fill=TEXT
             )
 
         try:
@@ -215,7 +219,7 @@ class TrackTable(ttk.Frame):
                 for sub in range(max(1, *map(len, tracks))):
                     row = len(o.rows)
                     o.rows.append((s.id, sub))
-                    self.ys.append(self.ys[-1] + (78 if sub == 0 else 46))
+                    self.ys.append(self.ys[-1] + px(78 if sub == 0 else 46))
                     if sub == 0:
                         try:
                             pic = thumbnail.slide(s, min(1, s.duration / 2))[0]
@@ -267,7 +271,7 @@ class TrackTable(ttk.Frame):
                                     thumbnail.title(c.title)[0]
                                     if c.title
                                     else fit_image(
-                                        thumbnail.pair(c.resource)[0], (96, 54)
+                                        thumbnail.pair(c.resource)[0], thumb_size
                                     )
                                 )
                             except (OSError, ValueError, RuntimeError):
@@ -275,7 +279,7 @@ class TrackTable(ttk.Frame):
                         draw(row, col, c.name, c.id, pic)
                         draw(row, col + 1, f"{c.offset:+g} s", c.id)
                         draw(row, col + 2, f"{c.duration:g} s", c.id)
-            self.ys.append(self.ys[-1] + 56)
+            self.ys.append(self.ys[-1] + px(56))
             for col in (0, 3):
                 draw(len(o.rows), col, "＋ " + tr("Hinzufügen", "Add"))
         finally:

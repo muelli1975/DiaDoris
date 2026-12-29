@@ -7,6 +7,7 @@ from tkinter import ttk
 from .model import Slide, uid
 from .export import PRESETS, ExportSettings
 from .widgets import BG, ScrollPanel
+from .windows_dpi import pixels
 from .app_dialogs import showwarning
 
 
@@ -43,9 +44,10 @@ class FormDialog(tk.Toplevel):
     def show(self):
         previous = self.grab_current()
         self.update_idletasks()
-        w = min(self.winfo_screenwidth() - 24, max(480, self.winfo_reqwidth()))
+        px = pixels(self)
+        w = min(self.winfo_screenwidth() - px(24), max(px(480), self.winfo_reqwidth()))
         h = min(
-            self.winfo_screenheight() - 90, max(250, self.form.winfo_reqheight() + 100)
+            self.winfo_screenheight() - px(90), max(px(250), self.form.winfo_reqheight() + px(100))
         )
         self.geometry(
             f"{w}x{h}+{max(0, self.master.winfo_rootx() + (self.master.winfo_width() - w) // 2)}+{max(0, self.master.winfo_rooty() + (self.master.winfo_height() - h) // 2)}"

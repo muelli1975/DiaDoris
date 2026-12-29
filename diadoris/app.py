@@ -1,7 +1,7 @@
 """DiaDoris desktop application."""
 
 from __future__ import annotations
-from . import ui_standard as ui
+from . import ui_standard as ui, windows_dpi
 import copy
 import json
 import os
@@ -139,16 +139,20 @@ class MainWindow(TkinterDnD.Tk):
     timestamp = staticmethod(timestamp)
 
     def __init__(self, configdir=None):
+        windows_dpi.enable_dpi()
         super().__init__()
+        windows_dpi.sync_dpi(self)
+        self.px = px = windows_dpi.pixels(self)
         ui.install(self)
         if sys.platform == "win32":
             self.withdraw()
             self.attributes("-alpha", 0.0)
         theme(self)
-        width = min(1480, self.winfo_screenwidth() - 40)
-        height = min(980, self.winfo_screenheight() - 90)
+        windows_dpi.scale_controls(self)
+        width = min(px(1480), self.winfo_screenwidth() - px(40))
+        height = min(px(980), self.winfo_screenheight() - px(90))
         self.geometry(f"{width}x{height}")
-        self.minsize(min(980, width), min(680, height))
+        self.minsize(min(px(980), width), min(px(680), height))
         self.project = Project()
         self.path = None
         self.dirty = False
@@ -190,7 +194,7 @@ class MainWindow(TkinterDnD.Tk):
         self.worker = PreviewWorker(self.events)
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.build_ui()
-        ui.fit_window(self, 1480, 980, (980, 680), menu=True)
+        ui.fit_window(self, px(1480), px(980), (px(980), px(680)), menu=True)
         self.worker.start()
         self.refresh()
         self.poll_id = self.after(30, self.poll)
@@ -334,7 +338,7 @@ class MainWindow(TkinterDnD.Tk):
         split.add(lower, weight=2)
         previewrow = ttk.Frame(upper)
 
-        self.preview = Preview(previewrow, width=640, height=350)
+        self.preview = Preview(previewrow, width=self.px(640), height=self.px(350))
         self.preview.pack(side="left", fill="both", expand=True)
         self.preview.bind("<Double-1>", lambda _: self.toggle_play())
         self.meter = Meter(previewrow, self.preview)
@@ -398,8 +402,8 @@ class MainWindow(TkinterDnD.Tk):
             )
         help_slot = ttk.Frame(toolbar)
         help_slot.pack(side="right")
-        help_slot.columnconfigure(0, minsize=112)
-        help_slot.rowconfigure(0, minsize=28)
+        help_slot.columnconfigure(0, minsize=self.px(112))
+        help_slot.rowconfigure(0, minsize=self.px(28))
         self.help_button = ttk.Button(
             help_slot,
             text=self.tr("F1 · Bedienhilfe", "F1 · Controls"),

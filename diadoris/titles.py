@@ -9,6 +9,7 @@ from PIL import Image, ImageColor
 from .model import Element, GRADIENTS
 from .render import Renderer, preview_pair
 from .widgets import Preview, GOLD
+from .windows_dpi import pixels
 from .dialogs import FormDialog, choices
 from .controls_guide import show_guide
 
@@ -63,7 +64,8 @@ class TitleEditor(FormDialog):
         self.scroll.pack(side="left", fill="y")
         right = ttk.Frame(self.body)
         right.pack(side="left", expand=True, fill="both")
-        self.canvas = Preview(right, width=650, height=420)
+        px = pixels(self)
+        self.canvas = Preview(right, width=px(650), height=px(420))
         self.canvas.pack(fill="both", expand=True)
         self.elements = tk.Listbox(
             self.form, selectmode="extended", exportselection=False, height=5

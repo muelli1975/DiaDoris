@@ -5,6 +5,7 @@ import time
 import tkinter as tk
 from tkinter import ttk
 from . import ui_standard
+from .windows_dpi import pixels
 from PIL import Image, ImageTk
 from .titlebar import install_tk_titlebars
 
@@ -135,7 +136,8 @@ class Preview(tk.Canvas):
 
 class Meter(tk.Canvas):
     def __init__(self, parent, preview):
-        super().__init__(parent, width=90, background=BG, highlightthickness=0)
+        px = pixels(parent)
+        super().__init__(parent, width=px(90), background=BG, highlightthickness=0)
         self.preview = preview
         self.bind("<Configure>", lambda _: self.redraw())
         self.bind("<Button-1>", lambda _: self.reset())
@@ -161,13 +163,14 @@ class Meter(tk.Canvas):
     def redraw(self):
         self.delete("all")
         _, top, _, h = self.preview.picture_rect()
-        self.create_text(32, top - 18, text="dBFS", fill=TEXT)
-        for i, x in enumerate((9, 31)):
+        px = pixels(self)
+        self.create_text(px(32), top - px(18), text="dBFS", fill=TEXT)
+        for i, x in enumerate((px(9), px(31))):
             self.create_rectangle(
                 x,
-                top - 8,
-                x + 15,
-                top - 4,
+                top - px(8),
+                x + px(15),
+                top - px(4),
                 fill="#df4741" if self.clip[i] else "#402322",
                 outline="",
             )
@@ -177,23 +180,24 @@ class Meter(tk.Canvas):
                 self.create_rectangle(
                     x,
                     pos,
-                    x + 15,
+                    x + px(15),
                     pos + max(1, h / 60 - 1),
                     fill=col if self.levels[i] >= db else "#242a25",
                     outline="",
                 )
             y = top + min(60, max(0, -self.peaks[i])) * h / 60
-            self.create_line(x, y, x + 15, y, fill=TEXT)
-            self.create_text(x + 7, top + h + 9, text="LR"[i], fill=TEXT)
+            self.create_line(x, y, x + px(15), y, fill=TEXT)
+            self.create_text(x + px(7), top + h + px(9), text="LR"[i], fill=TEXT)
         for level in (0, -3, -6, -12, -18, -24, -36, -48, -60):
-            self.create_text(65, top - level * h / 60, text=str(level), fill=TEXT)
+            self.create_text(px(65), top - level * h / 60, text=str(level), fill=TEXT)
 
 
 class ScrollPanel(ttk.Frame):
     def __init__(self, parent, width=420):
         super().__init__(parent)
+        px = pixels(self)
         self.canvas = tk.Canvas(
-            self, width=width, height=300, bg=BG, highlightthickness=0
+            self, width=px(width), height=px(300), bg=BG, highlightthickness=0
         )
         bar = ttk.Scrollbar(self, command=self.canvas.yview)
         bar.pack(side="right", fill="y")
