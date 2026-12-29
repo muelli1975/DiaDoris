@@ -108,6 +108,58 @@ def _ui04_probe(root):
                 data['probe'].append(state())
                 if before!=rect(button):data['problems'].append(['hover movement',str(button)])
             tk.Misc.focus_force(root)
+        # Read the active theme in the extracted EXE. Never substitute a test palette.
+        def inks(name, option):
+            return [str(style.lookup(name, option, state)) for state in
+                    ((), ('active',), ('disabled', 'active'))]
+        palette = data['control_colors'] = {}
+        for name in ('Vertical.TScrollbar', 'Horizontal.TScrollbar', 'Dialog.Vertical.TScrollbar'):
+            palette[name] = inks(name, 'background')
+        palette['arrows'] = {name: inks(name, 'arrowcolor') for name in ('TCombobox', 'TMenubutton')}
+        palette['visible'] = []
+        for widget in walk(root):
+            kind = type(widget).__name__
+            if kind in ('CTkScrollbar', 'CTkSlider'):
+                prefix = 'scrollbar' if kind == 'CTkScrollbar' else 'button'
+                palette['visible'].append([kind, str(widget.cget(prefix + '_color')),
+                                           str(widget.cget(prefix + '_hover_color')), rect(widget)])
+            elif kind in ('CTkComboBox', 'CTkOptionMenu'):
+                palette['visible'].append([kind, widget._canvas.itemcget('dropdown_arrow', 'fill'),
+                                           str(widget.cget('state')), rect(widget)])
+            elif isinstance(widget, ttk.Button) and len(str(widget.cget('text'))) == 1:
+                role = widget.cget('style') or 'TButton'
+                palette['visible'].append(['symbol', str(widget.cget('text')), style.layout(role)[0][0]])
+        # A temporary field outside the viewport exercises the packaged bindings
+        # without touching the user's variants, project, settings or active job.
+        palette['spin'] = inks('TSpinbox', 'background')
+        palette['arrows']['TSpinbox'] = inks('TSpinbox', 'arrowcolor')
+        received = []
+        probe = ttk.Spinbox(root, from_=1, to=100, width=4)
+        probe.place(x=-300, y=0)
+        probe.bindtags((str(probe), 'TSpinbox', 'WheelProbeParent'))
+        token = root.bind_class('WheelProbeParent', '<MouseWheel>', lambda e: received.append(e.delta))
+        try:
+            root.update_idletasks()
+            rows = data['wheel'] = []
+            for focused, disabled, value, delta in ((False, False, 5, 120), (True, False, 5, 120),
+                    (True, False, 5, -120), (True, False, 100, 120), (True, False, 1, -120),
+                    (True, True, 5, 120)):
+                probe.state(['!disabled'])
+                probe.set(value)
+                tk.Misc.focus_force(probe if focused else root)
+                root.update_idletasks()
+                if disabled:
+                    probe.state(['disabled'])
+                received.clear()
+                probe.event_generate('<MouseWheel>', delta=delta)
+                rows.append([probe.get(), len(received)])
+            if rows != [['5', 1], ['6', 0], ['4', 0], ['100', 0], ['1', 0], ['5', 1]]:
+                data['problems'].append(['wheel', rows])
+        finally:
+            tk.Misc.focus_force(root)
+            root.unbind_class('WheelProbeParent', '<MouseWheel>')
+            root.deletecommand(token)
+            probe.destroy()
         data['complete']=True
         record()
     def sample():

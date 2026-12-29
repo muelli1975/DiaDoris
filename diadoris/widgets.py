@@ -4,6 +4,7 @@ import math
 import time
 import tkinter as tk
 from tkinter import ttk
+from . import ui_standard
 from PIL import Image, ImageTk
 from .titlebar import install_tk_titlebars
 
@@ -48,8 +49,7 @@ def theme(root):
     style.configure("TCheckbutton", indicatorbackground=PANEL)
     style.map("TCheckbutton", indicatorbackground=[("selected", "#9c7c38")])
     style.configure("Horizontal.TProgressbar", background="#9c7c38", troughcolor=LINE)
-    style.configure("Vertical.TScrollbar", background=LINE, troughcolor=SURFACE)
-    style.configure("Horizontal.TScrollbar", background=LINE, troughcolor=SURFACE)
+    ui_standard.control_colors(style, numbers=True)
     for key, value in [
         ("background", PANEL),
         ("foreground", TEXT),
