@@ -1,0 +1,16 @@
+{
+  "app": "DiaDoris",
+  "run": 52816660493,
+  "exe_sha256": "e7a2dc49ea86132c5f2b3a610bfb36f0c6dcf06d4ec2bfece5456b471d9db26d",
+  "archive_sha256": "81438bf11b55f1b29e389e933ecbfab2bcb0f0b436cd1c213af5c1abf320caed",
+  "seconds": [
+    0.922,
+    0.516,
+    0.594,
+    0.594,
+    0.641,
+    0.609
+  ],
+  "mode": "probe",
+  "workflow_commit": "81927e819c5d1e2f97f0b5c7d620dfd6a5f3598a"
+}
