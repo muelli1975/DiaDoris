@@ -314,18 +314,33 @@ class MainWindow(TkinterDnD.Tk):
         )
         header = ttk.Frame(self.body)
         header.pack(fill="x")
-        ttk.Label(
-            header, text="DiaDoris", foreground=GOLD, font=ui.heading_font(self)
-        ).pack(side="left")
+        title = ttk.Label(header, text="DiaDoris", foreground=GOLD, font=ui.heading_font(self))
+        title.pack(side="left")
+        gap = self.px(12)
+        subtitle = ttk.Label(
+            header, text=self.tr("Stereoschauen gestalten", "Create stereo slide shows"),
+            foreground="#b8b8b8", font=ui.heading_font(self, subtitle=True),
+        )
         self.info = tk.StringVar(self)
         self.lang_widget = ttk.Combobox(
             header, values=["Deutsch", "English"], state="readonly", width=10
         )
         self.lang_widget.current(self.language == "en")
         self.lang_widget.pack(side="right")
-        ttk.Label(header, textvariable=self.info, anchor="w").pack(
-            side="left", fill="x", expand=True, padx=10
-        )
+        details = ttk.Label(header, textvariable=self.info, anchor="e")
+        details.pack(side="right", padx=(0, gap))
+
+        def fit_description(*_):
+            required = (title.winfo_reqwidth() + subtitle.winfo_reqwidth()
+                        + details.winfo_reqwidth() + self.lang_widget.winfo_reqwidth() + 3 * gap)
+            if header.winfo_width() >= required:
+                if not subtitle.winfo_manager():
+                    subtitle.pack(side="left", padx=gap, pady=(self.px(8), 0))
+            elif subtitle.winfo_manager():
+                subtitle.pack_forget()
+
+        header.bind("<Configure>", fit_description, add="+")
+        details.bind("<Configure>", fit_description, add="+")
         self.lang_widget.bind(
             "<<ComboboxSelected>>",
             lambda _: self.switch_language(self.lang_widget.current()),
