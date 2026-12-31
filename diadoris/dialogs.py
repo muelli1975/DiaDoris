@@ -1,5 +1,6 @@
 """Tk project, clip and export forms."""
 
+from . import ui_standard as ui
 import copy
 from dataclasses import asdict
 import tkinter as tk
@@ -23,20 +24,20 @@ class FormDialog(tk.Toplevel):
         self.options = {}
         self.bounds = {}
         self.flags = {}
-        self.body = ttk.Frame(self, padding=8)
+        self.body = ttk.Frame(self, padding=ui.GAP_CONTROL)
         self.body.pack(fill="both", expand=True)
         self.scroll = ScrollPanel(self.body)
         self.scroll.pack(fill="both", expand=True)
         self.form = self.scroll.content
         self.form.columnconfigure(1, weight=1)
-        self.actions = ttk.Frame(self, padding=8)
+        self.actions = ttk.Frame(self, padding=ui.GAP_CONTROL)
         self.actions.pack(fill="x")
         ttk.Button(
             self.actions, text=tr("Übernehmen", "Apply"), command=self.accept
         ).pack(side="right")
         ttk.Button(
             self.actions, text=tr("Abbrechen", "Cancel"), command=self.destroy
-        ).pack(side="right", padx=6)
+        ).pack(side="right", padx=ui.HALF_CONTROL)
         self.bind("<Escape>", lambda _: self.destroy())
         self.protocol("WM_DELETE_WINDOW", self.destroy)
         self.transient(parent)
@@ -111,8 +112,8 @@ class FormDialog(tk.Toplevel):
             self.enable(key, False)
         else:
             desc = ttk.Label(self.form, text=label, wraplength=230, justify="left")
-        desc.grid(row=row, column=0, sticky="w", padx=(0, 8), pady=3)
-        widget.grid(row=row, column=1, sticky="ew", pady=3)
+        desc.grid(row=row, column=0, sticky="w", padx=(0, ui.GAP_CONTROL), pady=ui.HALF_CONTROL)
+        widget.grid(row=row, column=1, sticky="ew", pady=ui.HALF_CONTROL)
         return widget
 
     def enable(self, key, enabled):

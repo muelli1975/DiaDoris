@@ -9,6 +9,12 @@ ADAPTER = ROOT / "diadoris"
 
 
 class StandardTests(unittest.TestCase):
+    def test_spacing_roles(self):
+        ui = self.ui
+        self.assertEqual((ui.GAP_LABEL, ui.GAP_CONTROL, ui.INSET, ui.GAP_SECTION), (4, 8, 12, 16))
+        self.assertEqual(2 * ui.HALF_CONTROL, ui.GAP_CONTROL)
+        self.assertEqual(2 * ui.HALF_SECTION, ui.GAP_SECTION)
+
     def test_control_hints_and_escape(self):
         root = self.window()
         field = self.ttk.Entry(root)
@@ -69,7 +75,7 @@ class StandardTests(unittest.TestCase):
         self.assertFalse(self.errors, self.errors)
 
     def test_pinned_adapters(self):
-        for name, digest in {'ui_standard.py': 'c3dbcc098e7dc9089fe20069a51cb423c275a796bac17201e88db5ae1600489f'}.items():
+        for name, digest in {'ui_standard.py': '905d21858197ce10f7d0c50fea318de3c7bd6b37e75fc27ef91e050cedf0a148'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 

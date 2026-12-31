@@ -1,5 +1,6 @@
 """Stereo title editor using the same renderer as the exported show."""
 
+from . import ui_standard as ui
 import copy
 import math
 import tkinter as tk
@@ -23,7 +24,7 @@ class ColourDialog(FormDialog):
         super().__init__(parent, tr("Farbe auswählen", "Choose colour"), tr)
         self.rgb = []
         self.preview = tk.Canvas(self.form, height=48, highlightthickness=0)
-        self.preview.grid(row=0, columnspan=2, sticky="ew", pady=6)
+        self.preview.grid(row=0, columnspan=2, sticky="ew", pady=ui.HALF_CONTROL)
         for i, (label, value) in enumerate(
             zip(
                 (tr("Rot", "Red"), tr("Grün", "Green"), tr("Blau", "Blue")),

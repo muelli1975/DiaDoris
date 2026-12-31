@@ -221,7 +221,7 @@ class MainWindow(TkinterDnD.Tk):
         if hasattr(self, "body"):
             self.body.destroy()
             self.menu.destroy()
-        self.body = ttk.Frame(self, padding=10)
+        self.body = ttk.Frame(self, padding=ui.INSET)
         self.body.pack(fill="both", expand=True)
         self.menu = tk.Menu(self, tearoff=False)
         self.configure(menu=self.menu)
@@ -321,7 +321,7 @@ class MainWindow(TkinterDnD.Tk):
         header.pack(fill="x")
         title = ttk.Label(header, text="DiaDoris", foreground=GOLD, font=ui.heading_font(self))
         title.pack(side="left")
-        gap = self.px(12)
+        gap = self.px(ui.INSET)
         subtitle = ttk.Label(
             header, text=self.tr("Stereoschauen gestalten", "Create stereo slide shows"),
             foreground="#b8b8b8", font=ui.heading_font(self, subtitle=True),
@@ -341,7 +341,7 @@ class MainWindow(TkinterDnD.Tk):
                         + details.winfo_reqwidth() + self.lang_widget.winfo_reqwidth() + 3 * gap)
             if header.winfo_width() >= required:
                 if not subtitle.winfo_manager():
-                    subtitle.pack(side="left", padx=gap, pady=(self.px(8), 0))
+                    subtitle.pack(side="left", padx=gap, pady=(self.px(ui.GAP_CONTROL), 0))
             elif subtitle.winfo_manager():
                 subtitle.pack_forget()
 
@@ -365,20 +365,20 @@ class MainWindow(TkinterDnD.Tk):
         self.meter = Meter(previewrow, self.preview)
         self.meter.pack(side="left", fill="y")
         controls = ttk.Frame(upper)
-        controls.pack(side="bottom", fill="x", pady=4)
+        controls.pack(side="bottom", fill="x", pady=ui.HALF_CONTROL)
         previewrow.pack(fill="both", expand=True)
         self.play = ttk.Button(
             controls, text=self.tr("Wiedergabe", "Play"), command=self.toggle_play
         )
         self.play.pack(side="left")
         self.clock = tk.StringVar(self)
-        ttk.Label(controls, textvariable=self.clock).pack(side="left", padx=8)
+        ttk.Label(controls, textvariable=self.clock).pack(side="left", padx=ui.GAP_CONTROL)
         self.seeking = False
         self.seek_value = tk.DoubleVar(self, 0)
         self.seek = ttk.Scale(
             controls, from_=0, to=100000, variable=self.seek_value, command=self.seek_to
         )
-        self.seek.pack(side="left", fill="x", expand=True, padx=5)
+        self.seek.pack(side="left", fill="x", expand=True, padx=ui.HALF_CONTROL)
         self.seek.bind("<ButtonPress-1>", lambda _: self.stop())
         self.seek.bind(
             "<ButtonRelease-1>", lambda _: self.seek_to(self.seek_value.get())
@@ -398,7 +398,7 @@ class MainWindow(TkinterDnD.Tk):
         self.mode.pack(side="right")
         self.mode.bind("<<ComboboxSelected>>", self.request_preview)
         toolbar = ttk.Frame(lower)
-        toolbar.pack(fill="x", pady=4)
+        toolbar.pack(fill="x", pady=ui.HALF_CONTROL)
         self.active = ttk.Combobox(
             toolbar,
             state="readonly",
@@ -419,7 +419,7 @@ class MainWindow(TkinterDnD.Tk):
             ("Eigenschaften", "Properties", self.properties),
         ]:
             ttk.Button(toolbar, text=self.tr(de, en), command=fn).pack(
-                side="left", padx=3
+                side="left", padx=ui.HALF_CONTROL
             )
         help_slot = ttk.Frame(toolbar)
         help_slot.pack(side="right")
@@ -435,7 +435,7 @@ class MainWindow(TkinterDnD.Tk):
         self.table.pack(fill="both", expand=True)
         bottom = ttk.Frame(self.body)
         bottom.pack(side="bottom", fill="x")
-        split.pack(fill="both", expand=True, pady=6)
+        split.pack(fill="both", expand=True, pady=ui.HALF_CONTROL)
         self.status = tk.StringVar(self, self.tr("Bereit", "Ready"))
         ttk.Label(bottom, textvariable=self.status).pack(
             side="left", expand=True, fill="x"
@@ -548,7 +548,7 @@ class MainWindow(TkinterDnD.Tk):
         ttk.Label(
             box, text=self.tr("Änderungen speichern?", "Save changes?"), padding=16
         ).pack(anchor="w")
-        actions = ttk.Frame(box, padding=8)
+        actions = ttk.Frame(box, padding=ui.GAP_CONTROL)
         actions.pack()
 
         def choose(value):
@@ -561,7 +561,7 @@ class MainWindow(TkinterDnD.Tk):
             ("save", self.tr("Speichern", "Save")),
         ]:
             b = ttk.Button(actions, text=text, command=lambda k=key: choose(k))
-            b.pack(side="left", padx=3)
+            b.pack(side="left", padx=ui.HALF_CONTROL)
             if key == "cancel":
                 b.focus_set()
         box.bind("<Escape>", lambda _: box.destroy())
@@ -587,7 +587,7 @@ class MainWindow(TkinterDnD.Tk):
         self.status.set(label)
         self.progress.configure(value=0)
         self.cancel_button.pack(side="right")
-        self.progress.pack(side="right", padx=6)
+        self.progress.pack(side="right", padx=ui.HALF_CONTROL)
         self.set_busy(True)
 
         def run():
