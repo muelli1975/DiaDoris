@@ -19,7 +19,11 @@ except ImportError:
 
 
 def normalize(image):
+    if image.format in ('AVIF', 'WEBP', 'GIF', 'PNG') and getattr(image, 'n_frames', 1) != 1:
+        raise ValueError('Ein Einzelbild wählen. / Select a still image.')
     image=ImageOps.exif_transpose(image)
+    if image.mode.startswith('I;16'):
+        image = image.convert('I').point(lambda value: value * (1.0 / 257) + 0.5).convert('L')
     alpha=image.getchannel('A') if image.mode=='RGBA' else None
     profile=image.info.get('icc_profile')
     if profile:

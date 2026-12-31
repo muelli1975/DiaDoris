@@ -15,7 +15,7 @@ from .dialogs import FormDialog, choices
 from .controls_guide import show_guide
 
 IMAGE_TYPES = [
-    ("Images", "*.png *.jpg *.jpeg *.webp *.tif *.tiff *.bmp *.jps *.pns *.mpo")
+    ("Images", "*.png *.jpg *.jpeg *.webp *.avif *.tif *.tiff *.bmp *.jps *.pns *.mpo")
 ]
 
 

@@ -1,4 +1,5 @@
 """Short video inserts; exact source speed, explicit trims, bounded decode pipes."""
+from contextlib import ExitStack
 from pathlib import Path
 import json
 import subprocess
@@ -6,14 +7,21 @@ import threading
 from fractions import Fraction
 from PIL import Image
 from transcora.core.toolchain import Toolchain,process_options
-from transcora.core.engine import stop_process
+from transcora.core.engine import stop_process, Cancelled
+from . import animation_input as anim
 from transcora.core.sdr_color import rgb_input
 
-VIDEO_EXTENSIONS={'.mp4','.mkv','.mov','.avi','.m4v','.mts','.m2ts','.webm','.wmv','.mpg','.mpeg'}
+VIDEO_EXTENSIONS={'.gif','.mp4','.mkv','.mov','.avi','.m4v','.mts','.m2ts','.webm','.wmv','.mpg','.mpeg'}
 
 
-def inspect_video(path):
+def inspect_video(path, cancel=None):
     tools=Toolchain.find()
+    if Path(path).suffix.lower() in anim.EXTENSIONS:
+        def check():
+            if cancel is not None and cancel.is_set():
+                raise Cancelled()
+        with anim.video_input(path, tools.ffmpeg, check) as actual:
+            return inspect_video(actual, cancel)
     p=subprocess.run([str(tools.ffprobe),'-v','error','-show_streams','-show_format','-of','json',str(path)],
                      capture_output=True,timeout=30,**process_options())
     if p.returncode:raise ValueError(p.stderr.decode('utf-8','replace'))
@@ -35,17 +43,22 @@ def inspect_video(path):
 
 class VideoReader:
     def __init__(self,resource,size,fps,fit):
+        self._media = ExitStack()
         self.resource=resource;self.size=size;self.fps=float(fps);self.fit=fit
         self.process=None;self.last=-1;self.frame=None;self.base=0
 
     def close(self):
         if self.process:
+            if self.process.stdout:
+                self.process.stdout.close()
             stop_process(self.process)
-            if self.process.stdout:self.process.stdout.close()
-            self.process=None
+            self.process = None
+        self._media.close()
 
     def get(self,seconds):
         index=max(0,round(seconds*self.fps))
+        if Path(self.resource.path).suffix.lower() in anim.EXTENSIONS:
+            index = min(index, max(0, round(self.resource.info['duration'] * self.fps) - 1))
         if self.frame is not None and index==self.last:return self.frame
         if self.process is None or index<self.last or index-self.last>4:
             self.close();self.start(index/self.fps);self.last=index-1
@@ -81,10 +94,25 @@ class VideoReader:
         color = rgb_input(dict(matrix=matrix, transfer=transfer, primaries=prim,
                                range=info.get('range', 'tv')))
         xy=(ew,0) if layout.endswith('sbs') else (0,eh) if layout.endswith('ou') else (0,0)
-        graph=f'[0:v:0]fps={self.fps},{color},split[a][b];[a]crop={ew}:{eh}:0:0,{size}[l];[b]crop={ew}:{eh}:{xy[0]}:{xy[1]},{size}[r];'
+        seek = ['-ss', str(seconds)]
+        timing = f'fps={self.fps}'
+        if Path(r.path).suffix.lower() in anim.EXTENSIONS:
+            # At 15 fps the last source frame also covers the final 30 fps
+            # output tick. Seeking straight to that tick would skip it.
+            seek = []
+            timing += f',trim=start_frame={round(seconds * self.fps)},setpts=PTS-STARTPTS'
+        graph=f'[0:v:0]{timing},{color},split[a][b];[a]crop={ew}:{eh}:0:0,{size}[l];[b]crop={ew}:{eh}:{xy[0]}:{xy[1]},{size}[r];'
         graph+=('[r][l]' if r.swap else '[l][r]')+'hstack,format=rgb24[out]'
-        args=[str(Toolchain.find().ffmpeg),'-v','error','-nostdin','-ss',str(seconds),'-i',r.path,
-              '-filter_complex_threads','1','-filter_complex',graph,'-map','[out]','-an','-f','rawvideo','pipe:1']
-        self.process=subprocess.Popen(args,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,**process_options())
+        ffmpeg = Toolchain.find().ffmpeg
+        try:
+            actual = self._media.enter_context(anim.video_input(r.path, ffmpeg))
+            args = [str(ffmpeg), '-v', 'error', '-nostdin', *seek, '-i', str(actual),
+                    '-filter_complex_threads', '1', '-filter_complex', graph, '-map', '[out]',
+                    '-an', '-f', 'rawvideo', 'pipe:1']
+            self.process = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                            **process_options())
+        except BaseException:
+            self.close()
+            raise
 
     def __del__(self):self.close()

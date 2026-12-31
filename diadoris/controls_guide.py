@@ -21,12 +21,18 @@ class GuidePanels(tk.Frame):
         self.unit = self.bold.measure('0')
         self.scale = self.winfo_fpixels('1i') / 96
         self.row_height = self.px(30)
-        row_padding = max(self.px(ui.GAP_LABEL), (self.row_height - self.bold.metrics('linespace')) // 2)
+        self.text_font = font.nametofont('TkDefaultFont')
+        ascent = max(f.metrics('ascent') for f in (self.bold, self.text_font))
+        descent = max(f.metrics('descent') for f in (self.bold, self.text_font))
+        base = max(self.px(ui.GAP_LABEL), (self.row_height - ascent - descent) // 2)
+
+        def padding(face):
+            return (base + ascent - face.metrics('ascent'), base + descent - face.metrics('descent'))
+
         self.panels = []
         self.headings = []
         self.rows = []
         self.key_texts = []
-        self.text_font = font.nametofont('TkDefaultFont')
         self.columns = 0
         self.pending_scroll = None
         for sections in groups:
@@ -49,10 +55,10 @@ class GuidePanels(tk.Frame):
                     panel.rowconfigure(row, minsize=self.row_height)
                     shortcut = tk.Label(panel, bg=SECONDARY_BG, fg=GOLD_LIGHT, font=self.bold, justify='right',
                                         padx=0, pady=0, borderwidth=0, highlightthickness=0)
-                    shortcut.grid(row=row, column=0, sticky='ne', padx=(0, self.px(ui.GAP_CONTROL)), pady=row_padding)
+                    shortcut.grid(row=row, column=0, sticky='ne', padx=(0, self.px(ui.GAP_CONTROL)), pady=padding(self.bold))
                     description = tk.Label(panel, bg=SECONDARY_BG, fg=TEXT, justify='left',
                                            padx=0, pady=0, borderwidth=0, highlightthickness=0)
-                    description.grid(row=row, column=1, sticky='nw', padx=(self.px(ui.GAP_CONTROL), 0), pady=row_padding)
+                    description.grid(row=row, column=1, sticky='nw', padx=(self.px(ui.GAP_CONTROL), 0), pady=padding(self.text_font))
                     shortcut.configure(text=key)
                     description.configure(text=action)
                     self.rows.append((shortcut, description))

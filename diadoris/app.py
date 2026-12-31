@@ -30,6 +30,7 @@ from .model import (
     atomic_json,
 )
 from .render import Renderer, preview_pair
+from . import animation_input as anim
 from .video import VIDEO_EXTENSIONS, inspect_video
 from .audio import audio_duration, mix_audio, pcm16, RATE
 from .export import export_project
@@ -55,6 +56,7 @@ IMAGE_EXTENSIONS = {
     ".tiff",
     ".bmp",
     ".webp",
+    ".avif",
     ".mpo",
     ".heic",
     ".heif",
@@ -876,7 +878,7 @@ class MainWindow(TkinterDnD.Tk):
             filt = (
                 "Audio (*.wav *.aif *.aiff *.flac *.mp3 *.aac *.m4a *.alac *.ogg *.opus *.wma *.mka)"
                 if group >= 2
-                else "Images / video (*.jpg *.jpeg *.jps *.png *.pns *.tif *.tiff *.bmp *.webp *.mpo *.heic *.heif *.mp4 *.mkv *.mov *.avi *.m4v *.mts *.m2ts *.webm *.wmv *.mpg *.mpeg)"
+                else "Images / video (*.jpg *.jpeg *.jps *.png *.pns *.tif *.tiff *.bmp *.webp *.avif *.mpo *.heic *.heif *.gif *.mp4 *.mkv *.mov *.avi *.m4v *.mts *.m2ts *.webm *.wmv *.mpg *.mpeg)"
             )
             paths = self.select_file(
                 self.tr("Dateien hinzufügen", "Add files"),
@@ -912,6 +914,7 @@ class MainWindow(TkinterDnD.Tk):
         def import_files(cancel, progress):
             failures = []
             added = []
+            sequences = set()
             for i, path in enumerate(paths):
                 if cancel.is_set():
                     raise Cancelled()
@@ -931,7 +934,12 @@ class MainWindow(TkinterDnD.Tk):
                         )
                         getattr(project, TRACKS[group]).append(c)
                         added.append(c.id)
-                    elif suffix in VIDEO_EXTENSIONS:
+                    elif suffix in VIDEO_EXTENSIONS or anim.is_animation(path):
+                        if anim.is_sequence(path):
+                            path = anim.first_frame(path)
+                            if path in sequences:
+                                continue
+                            sequences.add(path)
                         if group != 0:
                             raise ValueError(
                                 self.tr(
@@ -939,11 +947,11 @@ class MainWindow(TkinterDnD.Tk):
                                     "Insert videos into Track 1.",
                                 )
                             )
-                        info = inspect_video(path)
+                        info = inspect_video(path, cancel)
                         r = project.add_resource(path, "video")
                         r.info = info
                         s = Slide(
-                            name=Path(path).name,
+                            name=Path(path).parent.name if anim.is_sequence(path) else Path(path).name,
                             kind="video",
                             resource=r.id,
                             duration=info["duration"],
@@ -981,6 +989,8 @@ class MainWindow(TkinterDnD.Tk):
                                 "Unsupported extension",
                             )
                         )
+                except Cancelled:
+                    raise
                 except Exception as error:
                     failures.append(Path(path).name + ": " + str(error))
                 progress((i + 1) / len(paths) * 100)
