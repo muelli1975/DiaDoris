@@ -40,7 +40,8 @@ class ActionDialog(simpledialog.Dialog):
         if hasattr(self._root(), '_ui_roles'):
             # Measure the final border before the modal window is positioned.
             from .ui_standard import _button_style
-            style.configure('Dialog.TButton', padding=(9, 5))
+            if not style.configure('Dialog.TButton'):
+                style.configure('Dialog.TButton', padding=(9, 5))
             _button_style(self._root(), style, 'Dialog.TButton', menu=False)
         else:
             if 'Dialog.border' not in style.element_names():
@@ -51,11 +52,12 @@ class ActionDialog(simpledialog.Dialog):
                             bordercolor='#333333', lightcolor=SURFACE, darkcolor=SURFACE)
             style.map('Dialog.TButton', background=[('active', '#282828')],
                       bordercolor=[('focus', GOLD), ('active', GOLD)])
-        style.layout('Dialog.Vertical.TScrollbar', [('Dialog.trough', {'sticky': 'ns', 'children': [
-            ('Dialog.thumb', {'expand': True, 'sticky': 'nswe'})]})])
-        style.configure('Dialog.Vertical.TScrollbar', troughcolor=SURFACE, background='#555555',
-                        bordercolor=PANEL, lightcolor='#555555', darkcolor='#555555',
-                        arrowcolor=TEXT, gripcount=0)
+        if not style.configure('Dialog.Vertical.TScrollbar'):
+            style.layout('Dialog.Vertical.TScrollbar', [('Dialog.trough', {'sticky': 'ns', 'children': [
+                ('Dialog.thumb', {'expand': True, 'sticky': 'nswe'})]})])
+            style.configure('Dialog.Vertical.TScrollbar', troughcolor=SURFACE, background='#555555',
+                            bordercolor=PANEL, lightcolor='#555555', darkcolor='#555555',
+                            arrowcolor=TEXT, gripcount=0)
         if self.symbol:
             tk.Label(master, text=self.symbol, background=PANEL, foreground=GOLD).pack(anchor='w', padx=12, pady=(8, 0))
         label = tk.Label(master, text=self.message, justify='left', anchor='w', wraplength=width,

@@ -233,10 +233,23 @@ class StandardTests(unittest.TestCase):
             finally:
                 if dialog.winfo_exists():
                     dialog.cancel()
-        with patch.object(app_dialogs.ActionDialog, "wait_window", inspect):
+        writes = []
+        configure = self.ttk.Style.configure
+
+        def record(instance, name, *args, **kw):
+            if kw and name.startswith("Dialog."):
+                writes.append(name)
+            return configure(instance, name, *args, **kw)
+
+        with patch.object(app_dialogs.ActionDialog, "wait_window", inspect), \
+             patch.object(self.ttk.Style, "configure", record):
             for language in ("de", "en", "de", "en"):
+                opened = bool(sizes)
+                writes.clear()
                 self.assertFalse(app_dialogs.askyesno("Test", "Test", parent=root,
                                  language=language, action=("Löschen", "Delete")))
+                if opened:
+                    self.assertEqual(writes, [])
         self.assertEqual(set(sizes), {"Abbrechen", "Cancel", "Löschen", "Delete"})
         self.assertFalse(self.errors, self.errors)
 
