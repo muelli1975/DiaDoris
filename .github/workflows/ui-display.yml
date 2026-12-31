@@ -8,7 +8,8 @@ permissions:
 jobs:
   layout:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[layout-test]')
-    runs-on: windows-2022
+    # A different taskbar height changes the client area at 150% scaling.
+    runs-on: ${{ contains(github.event.head_commit.message, '[layout-2025]') && 'windows-2025' || 'windows-2022' }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -20,6 +21,21 @@ jobs:
     - uses: muelli1975/StereoFine/.github/actions/package-layout@f7c7823c3b86c4e5134a2357d044a5c9ec2ac3f4
       with:
         token: ${{ github.token }}
+    - name: Require exact DPI return and check the matching menu reference on Windows 2025
+      shell: pwsh
+      run: |
+        python -m unittest discover -s tests -p test_normal_placement.py -v
+        if ($LASTEXITCODE) { throw 'Placement tests failed' }
+        $rows = (Get-Content ui-results/layout.json -Raw | ConvertFrom-Json).results
+        $cycles = @($rows | Where-Object { $_.dpi -eq 96 -and $_.same_after_dpi -eq $true })
+        if ($cycles.Count -ne 2) { throw 'Normal rectangle changed during live scaling' }
+        if ("${{ contains(github.event.head_commit.message, '[layout-2025]') }}" -eq 'true') {
+          foreach ($row in $rows) {
+            if (!$row.unscaled -or $row.expected -lt 1 -or $row.menus.Count -ne $row.expected) {
+              throw "Incomplete menu coverage at $($row.dpi) DPI, $($row.lang)"
+            }
+          }
+        }
   startup:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[startup-test]')
     runs-on: windows-2022
