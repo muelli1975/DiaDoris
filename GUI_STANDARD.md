@@ -36,6 +36,8 @@ Für den Vergleich der Reaktionszeiten und des Speicherbedarfs unter Windows gil
 
 Mit `[inventory-test] LAUFNUMMER SHA256` lässt sich der Datei- und Lizenzvergleich für genau dieses Archiv separat wiederholen.
 
+Beim erneuten Öffnen eines Dialogs darf eine weitere Taste den bereits eingerichteten Stil im selben Tk-Thema nicht neu konfigurieren. Die Maße, die Schriften und die sichtbaren Zustände müssen sich mit denen der ersten Taste decken.
+
 ## Wartung
 
 Die lokalen Module [ui_standard.py](diadoris/ui_standard.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.
