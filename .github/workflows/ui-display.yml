@@ -6,6 +6,46 @@ name: DiaDoris 0.2 · Windows UI 0.5 test only
 permissions:
   contents: read
 jobs:
+  response:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[response-test]')
+    runs-on: windows-2022
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: muelli1975/StereoFine
+        ref: 3d85b6b0e548550be05a3ea6ebec909c4a9ecf63
+        path: checks
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /tests/desktop_costs.py
+          /tests/package_sources.py
+          /tests/ui_ready.py
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      shell: powershell
+    - run: python -m pip install Pillow==11.3.0 psutil==7.0.0 pywin32==311
+    - name: Resolve the selected regular ZIP and its declared predecessor
+      env:
+        GH_TOKEN: ${{ github.token }}
+        NOTE: ${{ github.event.head_commit.message }}
+        PREDECESSOR: '{"version":"0.1","commit":"270c745c01505e6233b872f4fb80b39d14b3d54a","files":[["DiaDoris_0.1_Test_Windows_x64.zip","b2494fff42e909fe303580822ad8f05c966c1aad7a47be2edf0ed6da1e5df1cc"]],"run":"50454810400"}'
+      run: python checks/tests/package_sources.py
+    - name: Check digests and measure both applications on the same desktop
+      run: python checks/tests/desktop_costs.py
+    - uses: actions/upload-artifact@v4
+      if: always() && hashFiles('desktop-costs.json') != ''
+      with:
+        name: DiaDoris-Windows-response
+        retention-days: 7
+        path: desktop-costs.json
+        if-no-files-found: error
   package-inventory:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[inventory-test]')
     runs-on: ubuntu-24.04
