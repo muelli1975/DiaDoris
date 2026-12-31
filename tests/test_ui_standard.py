@@ -152,6 +152,33 @@ class StandardTests(unittest.TestCase):
         self.ui.install(root)
         return root
 
+    def test_checkbox_corners_at_desktop_scales(self):
+        # Each interpreter creates the image element only once, on first map.
+        for dpi in (96, 120, 144):
+            with self.subTest(dpi=dpi):
+                root = self.window()
+                previous = root.tk.call("tk", "scaling")
+                try:
+                    root.tk.call("tk", "scaling", dpi / 72)
+                    check = self.ttk.Checkbutton(root, text="Option")
+                    check.pack()
+                    root.update()
+                    self.assertFalse(self.errors, self.errors)
+                    size = round(24 * dpi / 96)
+                    radius = round(2 * dpi / 96)
+                    images = [im for im in root._ui_images if im.height() == size]
+                    self.assertEqual(len(images), 8)
+                    for im in images:
+                        for x, dx in ((0, 1), (size - 1, -1)):
+                            for y, dy in ((0, 1), (size - 1, -1)):
+                                for offset in range(radius + 1):
+                                    blank = offset < radius
+                                    self.assertEqual(im.transparency_get(x + dx * offset, y), blank)
+                                    self.assertEqual(im.transparency_get(x, y + dy * offset), blank)
+                finally:
+                    root.tk.call("tk", "scaling", previous)
+                    root.withdraw()
+
     def test_header_pixels_and_control_fonts(self):
         root = self.window()
         # Tk can share display scaling with the next interpreter on X11.
