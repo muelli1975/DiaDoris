@@ -28,6 +28,14 @@ Die primäre Taste `export_button` ruft `export` auf. Während eines Auftrags er
 
 Für beide Aktionen Leertaste, Eingabe und Eingabe am Nummernblock prüfen. Die lokale Behandlung muss beim Halten einer Taste genau einmal auslösen. Die eigenen Zeichenflächen für Spuren und Pegelanzeige verwenden die oben aufgeführten Maße.
 
+## Prüfung der Dialoge und Pakete
+
+Im Bestätigungsdialog liefert der gemeinsame Standard die Kontur vor dem ersten Einblenden. Nur eigenständig gestartete Dialoge ohne diese Steuerung benötigen die lokalen Eingabetasten.
+
+Für den Vergleich der Reaktionszeiten und des Speicherbedarfs unter Windows gilt `[response-test] LAUFNUMMER SHA256`. Die Prüfsumme gehört zur ZIP-Datei der regulären Fassung. Die Prüfung vergleicht die beiden Programme auf demselben Desktop.
+
+Mit `[inventory-test] LAUFNUMMER SHA256` lässt sich der Datei- und Lizenzvergleich für genau dieses Archiv separat wiederholen.
+
 ## Wartung
 
 Die lokalen Module [ui_standard.py](diadoris/ui_standard.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.
