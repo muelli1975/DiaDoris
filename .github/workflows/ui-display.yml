@@ -31,7 +31,7 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         persist-credentials: false
-    - uses: muelli1975/StereoFine/.github/actions/package-navigation@bccd0af821d5e5ca9e874e90ba6c0fa1598a30db
+    - uses: muelli1975/StereoFine/.github/actions/package-navigation@7ee628092ed59f2e2ce48c50fcf7676d9a161e1c
       with:
         token: ${{ github.token }}
   project-replay:
