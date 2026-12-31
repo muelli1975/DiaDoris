@@ -152,6 +152,44 @@ class StandardTests(unittest.TestCase):
         self.ui.install(root)
         return root
 
+    def test_dialog_actions_guide_spacing(self):
+        # The lightweight dialog runner has no image/video dependencies.
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        import sys
+        colors = SimpleNamespace(PANEL='#202020', SURFACE='#181818', TEXT='#f2f2f2',
+                                 GOLD='#c6a95e', LINE='#333333')
+        with patch.dict(sys.modules, {'diadoris.widgets': colors}):
+            from diadoris.controls_guide import show_guide
+        root = self.window()
+        root.update()
+        for dpi in (96, 120, 144):
+            root.tk.call('tk', 'scaling', dpi / 72)
+            self.ui.control_fonts(root)
+            for key, action in [('Bild auf / Bild ab', 'Vorheriger / nächster Eintrag'),
+                                ('Page Up / Page Down', 'Previous / next entry')]:
+                section = (('Liste', ((key, action), ('F1', 'Hilfe'))),)
+                for groups in ((section,), (section, section)):
+                    show_guide(root, 'F1', groups)
+                    root.update()
+                    dialog = root.controls_guide
+                    guide = dialog.panels
+                    first, second = guide.rows[:2]
+                    pitch = second[0].winfo_rooty() - first[0].winfo_rooty()
+                    self.assertLessEqual(abs(pitch - 30 * dpi / 96), 1)
+                    self.assertEqual(first[0].cget('text'), key)
+                    for width in (360, 960):
+                        dialog.geometry(f'{width}x240')
+                        root.update()
+                        for shortcut, description in guide.rows:
+                            self.assertEqual(shortcut.winfo_rooty(), description.winfo_rooty())
+                            self.assertLessEqual(shortcut.winfo_rootx() + shortcut.winfo_width(),
+                                                 description.winfo_rootx())
+                            self.assertGreaterEqual(description.winfo_height(), description.winfo_reqheight())
+                    print('F1 METRICS', dpi, key, len(groups), pitch)
+                    dialog.destroy()
+        self.assertEqual(self.errors, [])
+
     def test_checkbox_corners_at_desktop_scales(self):
         # Each interpreter creates the image element only once, on first map.
         for dpi in (96, 120, 144):
