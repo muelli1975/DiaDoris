@@ -151,6 +151,7 @@ class MainWindow(TkinterDnD.Tk):
             self.attributes("-alpha", 0.0)
         theme(self)
         windows_dpi.scale_controls(self)
+        ui.field_metrics(self)
         width = min(px(1480), self.winfo_screenwidth() - px(40))
         height = min(px(980), self.winfo_screenheight() - px(90))
         self.geometry(f"{width}x{height}")
@@ -329,6 +330,7 @@ class MainWindow(TkinterDnD.Tk):
         self.lang_widget = ttk.Combobox(
             header, values=["Deutsch", "English"], state="readonly", width=10
         )
+        ui.field_width(self.lang_widget, 96, ("Deutsch", "English"))
         self.lang_widget.current(self.language == "en")
         self.lang_widget.pack(side="right")
         details = ttk.Label(header, textvariable=self.info, anchor="e")

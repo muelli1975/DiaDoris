@@ -9,8 +9,65 @@ ADAPTER = ROOT / "diadoris"
 
 
 class StandardTests(unittest.TestCase):
+    def test_control_hints_and_escape(self):
+        root = self.window()
+        field = self.ttk.Entry(root)
+        field.pack()
+        root.update()
+        field.focus_force()
+        root.update()
+        seen = []
+        root.bind("<Escape>", lambda e: seen.append("escaped"))
+        hint = self.ui.ControlHint(field, "Bildgröße")
+        hint.schedule()
+        self.assertIsNotNone(hint.timer)
+        hint.hide()
+        self.assertIsNone(hint.timer)
+        hint.show()
+        root.update()
+        self.assertIs(root.focus_get(), field)
+        label = hint.window.winfo_children()[0]
+        self.assertEqual(label.cget("background"), "#303030")
+        self.assertEqual(label.cget("highlightbackground"), "#858585")
+        hint.leave()
+        hint.stay()
+        self.assertIsNone(hint.bridge)
+        field.event_generate("<Escape>")
+        root.update()
+        self.assertIsNone(hint.window)
+        self.assertEqual(seen, [])
+        field.event_generate("<Escape>")
+        root.update()
+        self.assertEqual(seen, ["escaped"])
+        self.assertFalse(self.errors, self.errors)
+
+    def test_hint_work_area_and_distance(self):
+        origin = self.ui.hint_origin
+        self.assertEqual(origin((-1600, 0, 0, 850), (-60, 810, 50, 28), (320, 84), 6),
+                         (-320, 720))
+        self.assertEqual(origin((0, -900, 1600, 0), (60, -850, 90, 42), (480, 90), 9),
+                         (60, -799))
+
+    def test_measured_field_sizes(self):
+        root = self.window()
+        style = self.ttk.Style(root)
+        style.theme_use("clam")
+        for compact, target in ((True, 24), (False, 28)):
+            self.ui.field_metrics(root, compact=compact)
+            fields = [kind(root) for kind in (self.ttk.Entry, self.ttk.Combobox, self.ttk.Spinbox)]
+            for field in fields:
+                field.pack()
+            box = fields[1]
+            self.ui.field_width(box, 96, ("Deutsch", "English"))
+            root.update()
+            self.assertGreaterEqual(box.winfo_reqwidth(), self.ui.logical_px(root, 96) - 1)
+            for field in fields:
+                self.assertGreaterEqual(field.winfo_reqheight(), self.ui.logical_px(root, target))
+                field.destroy()
+        self.assertFalse(self.errors, self.errors)
+
     def test_pinned_adapters(self):
-        for name, digest in {'ui_standard.py': '5a22662ba1f182f7d62f0ce3f52fa70d305cf1d940405bdac2d68e6adccb790e'}.items():
+        for name, digest in {'ui_standard.py': 'a9be3129b659592d47f92e9f5ac8dbe050aea68b6f45e0fba31f27f596f2d4e7'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
