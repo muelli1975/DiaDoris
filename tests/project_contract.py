@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import wave
+from unittest.mock import patch
 
 base = Path(__file__).resolve().parents[1]
 folder = base / "project-check"
@@ -27,7 +28,11 @@ if profile == "run":
     def check(*args):
         subprocess.run([sys.executable, "-u", __file__, *args], check=True, timeout=165)
     check("previous")
-    check("candidate")
+    comparison_failed = False
+    try:
+        check("candidate")
+    except subprocess.CalledProcessError:
+        comparison_failed = True
     try:
         for dpi in (96,120,144):
             scale(dpi)
@@ -35,6 +40,8 @@ if profile == "run":
                 check("controls",str(dpi),lang)
     finally:
         scale(96)
+    if comparison_failed:
+        raise SystemExit("Project parity failed. See the frame-by-frame comparison.")
     sys.exit()
 
 if profile == "previous":
@@ -101,18 +108,50 @@ if profile!="controls":
         assert all(left!=right for left,right in eyes) and eyes[0]!=eyes[1] and eyes[0]!=eyes[-1]
     finally:
         renderer.close()
-    movie=folder/(profile+".mp4")
-    export_project(p,movie,ExportSettings(width=160,height=90,quality=True))
+    def capture_export(index):
+        movie = folder / f"{profile}-{index}.mp4"
+        frames = []
+        frame = Renderer.frame
+
+        def observe(renderer, t):
+            left, right = frame(renderer, t)
+            frames.append([t, digest(left.tobytes()), digest(right.tobytes())])
+            return left, right
+
+        with patch.object(Renderer, "frame", observe):
+            log = export_project(p,movie,ExportSettings(width=160,height=90,quality=True))
+        command = json.loads(log.read_text(encoding="utf-8").splitlines()[0])
+        assert len(frames) == 36 and "pipe:0" in command and "libx264" in command
+        # Only temporary paths differ. The encoder and all flags are compared.
+        command = [Path(v).name if str(v).endswith((".f32", ".mp4")) else v for v in command[1:]]
+        return movie, frames, command
+
+    movie, raw, command = capture_export(0)
     def decode(*params):
         return subprocess.check_output([str(tools.ffmpeg),"-v","error","-i",str(movie),*params,"-"])
     rgb=decode("-map","0:v","-f","rawvideo","-pix_fmt","rgb24")
     sound=decode("-map","0:a","-f","s16le")
     assert len(rgb)==36*320*90*3 and sound
-    data=dict(input=original,project=asdict(p),preview=eyes,frames=36,video=digest(rgb),audio=digest(sound))
+    def hashes(payload):
+        size = 320 * 90 * 3
+        return [digest(payload[i:i+size]) for i in range(0, len(payload), size)]
+
+    data=dict(input=original,project=asdict(p),preview=eyes,frames=36,video=digest(rgb),audio=digest(sound),
+              before=raw, decoded=hashes(rgb), encoder=command, ffmpeg=digest(Path(tools.ffmpeg).read_bytes()))
     print("PARITY",__version__,original,eyes,len(rgb),data["video"],len(sound),data["audio"])
-    if profile=="candidate":
-        assert data==json.loads((folder/"previous.json").read_text(encoding="utf-8"))
     (folder/(profile+".json")).write_text(json.dumps(data,indent=2),encoding="utf-8")
+    for index in (1, 2):
+        movie, repeated, params = capture_export(index)
+        again = decode("-map","0:v","-f","rawvideo","-pix_fmt","rgb24")
+        audio = decode("-map","0:a","-f","s16le")
+        print("REPEAT", profile, index, digest(again),
+              [i for i,(a,b) in enumerate(zip(hashes(again),data["decoded"])) if a != b])
+        assert repeated == raw and params == command and audio == sound and len(again) == len(rgb)
+    if profile=="candidate":
+        previous = json.loads((folder/"previous.json").read_text(encoding="utf-8"))
+        for key in ("before", "decoded"):
+            print("DIFFERING FRAMES", key, [i for i,(a,b) in enumerate(zip(previous[key],data[key])) if a != b])
+        assert data == previous, [key for key in data if data[key] != previous[key]]
     sys.exit()
 
 from project_controls import exercise
