@@ -33,17 +33,24 @@ class ActionDialog(simpledialog.Dialog):
         style = ttk.Style(self)
         # Native themes can ignore widget colors. Use clam elements only for
         # these dialog controls, preserving the theme of the owner window.
-        for element, source in [('Dialog.border', 'Button.border'),
-                                ('Dialog.trough', 'Vertical.Scrollbar.trough'),
+        for element, source in [('Dialog.trough', 'Vertical.Scrollbar.trough'),
                                 ('Dialog.thumb', 'Vertical.Scrollbar.thumb')]:
             if element not in style.element_names():
                 style.element_create(element, 'from', 'clam', source)
-        style.layout('Dialog.TButton', [('Dialog.border', {'sticky': 'nswe', 'children': [
-            ('Button.padding', {'sticky': 'nswe', 'children': [('Button.label', {'sticky': 'nswe'})]})]})])
-        style.configure('Dialog.TButton', background=SURFACE, foreground=TEXT, padding=(9, 5),
-                        bordercolor='#333333', lightcolor=SURFACE, darkcolor=SURFACE)
-        style.map('Dialog.TButton', background=[('active', '#282828')],
-                  bordercolor=[('focus', GOLD), ('active', GOLD)])
+        if hasattr(self._root(), '_ui_roles'):
+            # Measure the final border before the modal window is positioned.
+            from .ui_standard import _button_style
+            style.configure('Dialog.TButton', padding=(9, 5))
+            _button_style(self._root(), style, 'Dialog.TButton', menu=False)
+        else:
+            if 'Dialog.border' not in style.element_names():
+                style.element_create('Dialog.border', 'from', 'clam', 'Button.border')
+            style.layout('Dialog.TButton', [('Dialog.border', {'sticky': 'nswe', 'children': [
+                ('Button.padding', {'sticky': 'nswe', 'children': [('Button.label', {'sticky': 'nswe'})]})]})])
+            style.configure('Dialog.TButton', background=SURFACE, foreground=TEXT, padding=(9, 5),
+                            bordercolor='#333333', lightcolor=SURFACE, darkcolor=SURFACE)
+            style.map('Dialog.TButton', background=[('active', '#282828')],
+                      bordercolor=[('focus', GOLD), ('active', GOLD)])
         style.layout('Dialog.Vertical.TScrollbar', [('Dialog.trough', {'sticky': 'ns', 'children': [
             ('Dialog.thumb', {'expand': True, 'sticky': 'nswe'})]})])
         style.configure('Dialog.Vertical.TScrollbar', troughcolor=SURFACE, background='#555555',
@@ -83,9 +90,10 @@ class ActionDialog(simpledialog.Dialog):
             cancel.pack(side='left', padx=(0, 8))
         accept = ttk.Button(actions, name='accept', text=self.action_text, command=self.ok, style='Dialog.TButton')
         accept.pack(side='left')
-        for button in actions.winfo_children():
-            for key in ('<Return>', '<KP_Enter>'):
-                button.bind(key, self.activate)
+        if not hasattr(self._root(), '_ui_roles'):
+            for button in actions.winfo_children():
+                for key in ('<Return>', '<KP_Enter>'):
+                    button.bind(key, self.activate)
         if not self.has_entry:
             self.initial_focus = cancel if self.cancel_text else accept
         self.bind('<Escape>', self.cancel)

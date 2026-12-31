@@ -190,16 +190,27 @@ class StandardTests(unittest.TestCase):
         root.update()
         style = self.ttk.Style(root)
         sizes = {}
+        frames = {}
+        def observe(event):
+            d = event.widget
+            if isinstance(d, app_dialogs.ActionDialog) and d.winfo_ismapped():
+                frames.setdefault(d, []).append((d.winfo_width(), d.winfo_height()))
+        for event in ("<Map>", "<Configure>"):
+            root.bind_all(event, observe, add="+")
         def inspect(dialog, window=None):
             self.assertIs(dialog, window)
             try:
                 dialog.update()
+                self.assertEqual(set(frames[dialog]), {(dialog.winfo_width(), dialog.winfo_height())})
                 cancel = dialog.initial_focus
                 accept = cancel.master.children["accept"]
                 for button in (cancel, accept):
                     name = button.cget("style")
                     self.assertEqual(style.layout(name)[0][0], "Standard04.normal")
                     self.assertEqual(button.bindtags()[0], "Standard04Keys")
+                    self.assertFalse(button.bind("<Return>"))
+                    self.assertFalse(button.bind("<KP_Enter>"))
+                    self.assertNotIn("Dialog.border", style.element_names())
                     key = button.cget("text")
                     size = (button.winfo_width(), button.winfo_height())
                     print("DD_DIALOG", key, size)
