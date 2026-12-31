@@ -5,7 +5,8 @@ import json
 import traceback
 from unittest.mock import patch
 from diadoris.app import MainWindow
-from diadoris.dialogs import PropertiesDialog
+from diadoris.dialogs import PropertiesDialog, ProjectDialog
+from diadoris.titles import TitleEditor
 
 
 def meter(window):
@@ -65,7 +66,7 @@ def check_editor(window,dialog,key,value):
     dialog.update()
     reveal()
     assert dialog.focus_get()==box and box.winfo_viewable()
-    for before,direction,after in [(low,-1,low),(high,1,high),(1.2,1,1.3),(1.2,-1,1.1)]:
+    for before,direction,after in [(low,-1,low),(low,1,low+step),(high,1,high),(1.2,1,1.3),(1.2,-1,1.1)]:
         dialog.set(key,before)
         scroll=panel.yview()
         wheel(direction)
@@ -85,6 +86,48 @@ def check_editor(window,dialog,key,value):
     assert box.get()==was
     assert accept.bindtags().count("Standard04Keys")==1
     accept.event_generate("<KeyPress-Return>")
+
+
+def limits(window,project):
+    draft=copy.deepcopy(project)
+    for dialog,key,low,step in (
+        (ProjectDialog(draft,window.tr,window),"default_duration",.01,.1),
+        (TitleEditor(draft,draft.overlays[0].title,window.tr,window),"size",.1,1),
+    ):
+        try:
+            dialog.geometry("800x560+5+5")
+            dialog.deiconify()
+            dialog.update()
+            box=dialog.controls[key]
+            panel=dialog.scroll.canvas
+            pos=box.winfo_rooty()-dialog.form.winfo_rooty()
+            panel.yview_moveto(max(0,pos-5)/dialog.form.winfo_height())
+            box.focus_force()
+            dialog.update()
+            assert dialog.focus_get()==box and box.instate(["!disabled"])
+            dialog.set(key,low)
+            before=panel.yview()
+            for direction,want in [("Down",low),("Up",low+step),("Down",low)]:
+                box.event_generate("<KeyPress-"+direction+">")
+                box.event_generate("<KeyRelease-"+direction+">")
+                dialog.update()
+                assert abs(float(box.get())-want)<1e-6,(key,box.get(),want)
+            assert panel.yview()==before
+            if key=="size":
+                assert before!=(0.,1.)
+                panel.yview_scroll(-1,"units")
+                dialog.update()
+                pos=panel.yview()
+                box.event_generate("<MouseWheel>",delta=120,x=3,y=4)
+                dialog.update()
+                assert panel.yview()==pos and abs(float(box.get())-low-step)<1e-6
+                dialog.text.focus_force()
+                dialog.update()
+                box.event_generate("<MouseWheel>",delta=-120,x=3,y=4)
+                dialog.update()
+                assert panel.yview()!=pos and abs(float(box.get())-low-step)<1e-6,(pos,panel.yview(),box.get())
+        finally:
+            dialog.destroy()
 
 
 def exercise(project,source,folder,tracks,dpi,lang):
@@ -108,6 +151,8 @@ def exercise(project,source,folder,tracks,dpi,lang):
         window.update()
         assert window.project==project
         meter(window)
+        limits(window,project)
+        assert not errors,errors
         expected=copy.deepcopy(project)
         for group,track in enumerate(tracks):
             for row in (0,1):

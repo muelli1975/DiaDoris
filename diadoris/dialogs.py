@@ -89,6 +89,12 @@ class FormDialog(tk.Toplevel):
                 to=bounds[1],
                 increment=bounds[2],
             )
+            # Tk infers precision from the step alone, so a valid lower
+            # limit of 0.01 s or 0.1 px could otherwise display as zero.
+            if bounds[0] == 0.01 and bounds[2] == 0.1:
+                widget.configure(format="%.2f")
+            elif bounds[0] == 0.1 and bounds[2] == 1:
+                widget.configure(format="%.1f")
         else:
             var = tk.StringVar(self, str(value))
             widget = ttk.Entry(self.form, textvariable=var)
