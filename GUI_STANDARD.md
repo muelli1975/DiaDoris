@@ -22,6 +22,12 @@ Alle folgenden Maße sind Ausgangswerte bei 96 DPI. `diadoris/windows_dpi.py` sk
 - Lokale Tastaturaktionen über `Standard04Keys` haben Vorrang vor den Klassenbindungen und den Kürzeln des Hauptfensters. Eine behandelte Eingabe endet am zuständigen Steuerelement. Der Dialog hat sein eigenes Fenster. Die Eingabetaste bestätigt eine Aktion genau einmal.
 - Nur das fokussierte Zahlenfeld verarbeitet das Mausrad als Erhöhen oder Verringern. Sonst scrollt der Formularbereich. `tests/project_controls.py` prüft die vier Spuren an beiden Listenenden, die Grenzwerte und den Titeleditor.
 
+## Zuständigkeiten bei der Bedienung
+
+Die primäre Taste `export_button` ruft `export` auf. Während eines Auftrags erhält `cancel_button` mit `cancel_task` die Abbruchrolle. `ui.action` steuert die Darstellung. Die fachliche Sperre und die Rückkehr nach Erfolg, Abbruch oder Fehler liegen in `diadoris/app.py`. Die Hilfe bleibt erreichbar. Abbrechen in einem Einstellungsdialog beendet nur den Dialog.
+
+Für beide Aktionen Leertaste, Eingabe und Eingabe am Nummernblock prüfen. Die lokale Behandlung muss beim Halten einer Taste genau einmal auslösen. Die eigenen Zeichenflächen für Spuren und Pegelanzeige verwenden die oben aufgeführten Maße.
+
 ## Wartung
 
 Die lokalen Module [ui_standard.py](diadoris/ui_standard.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.
