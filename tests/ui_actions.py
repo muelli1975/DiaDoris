@@ -92,7 +92,8 @@ def check_selectors(app,row):
         if index in disabled:
             require(popup is None and record['shown']==[], f'inactive menu opened {index}')
             continue
-        require(popup and inside(popup,row['work']) and popup[0]<bounds[2] and bounds[0]<popup[2],
+        require(popup and inside(popup,row['work']) and popup[0]<bounds[2] and bounds[0]<popup[2]
+                and popup[1] <= bounds[3] + 12 and bounds[1] <= popup[3] + 12,
                 f'wrong popup {index}')
         labels=record['options']
         require(labels and isinstance(labels,list), f'empty list {index}')
