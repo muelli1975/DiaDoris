@@ -4,7 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from ui_actions import HELP, HOVER, check_actions, required_dialogs
+from ui_actions import SELECTORS, HELP, HOVER, check_actions, required_dialogs
 
 
 def fixture(app,lang):
@@ -17,6 +17,18 @@ def fixture(app,lang):
                ['.b','Menu','Beta',5,100,[25,85,100,30]],
                ['.c','Menu','Hidden',5,100,[25,580,100,30]]]),
            menus=[[0,'Alpha',[20,40,120,70]], [1,'Beta',[20,80,120,110]]],expected_menus=2)
+    if app in SELECTORS:
+        r['expected_menus'],disabled=SELECTORS[app]
+        r['menus']=[]
+        r['probe']['fields']=[]
+        for n in range(r['expected_menus']):
+            path=f'.menu{n}'
+            r['probe']['fields'].append([path,'Combobox','Alpha',5,100,[25,45,100,30]])
+            r['menus'].append(dict(index=n,path=path,hit=True,pointer=True,focus=True,closed=True,
+                                   enabled=n not in disabled,unchanged=True,bounds=[20,40,120,70],
+                                   popup=None if n in disabled else [20,70,150,100],
+                                   options=['Alpha'],value='Alpha',selected=0,
+                                   shown=[] if n in disabled else ['✓  Alpha']))
     if app in HELP:
         r.update(help=[HELP[app][i],[20,30,640,480],96],help_focus=True,help_return=True)
     for label,title in required_dialogs(app,lang).items():
@@ -107,6 +119,23 @@ class RequiredActions(unittest.TestCase):
         row['client'] = [10, 20, 1170, 840]
         row['menus'] = [[0, 'Alpha', (25, 50, 175, 95)], [1, 'Beta', (25, 110, 175, 155)]]
         check_actions(app, row)
+
+    def test_selector_requires_popup_content_state_and_focus(self):
+        for app in SELECTORS:
+            row=fixture(app,'en')
+            check_actions(app,row)
+            for key,value in (('pointer',False),('hit',False),('path','.menu1'),('index',1),
+                              ('popup',None),('popup',[5,710,200,772]),('shown',['Alpha']),
+                              ('enabled',False),('focus',False),('closed',False),('unchanged',False)):
+                bad=deepcopy(row)
+                bad['menus'][0][key]=value
+                with self.subTest(app=app,key=key),self.assertRaises(ValueError):
+                    check_actions(app,bad)
+            for n in SELECTORS[app][1]:
+                bad=deepcopy(row)
+                bad['menus'][n]['popup']=[20,70,150,100]
+                with self.assertRaises(ValueError):
+                    check_actions(app,bad)
 
     def test_catalog(self):
         self.assertEqual(len(HOVER),11)

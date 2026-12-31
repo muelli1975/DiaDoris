@@ -29,6 +29,26 @@ def _ui04_probe(root):
     def on_map(event):
         if isinstance(event.widget, tk.Toplevel):
             mapped.append(str(event.widget))
+    def selector(w):
+        path=str(w)
+        x,y,width,height=rect(w)
+        def owns(px,py):
+            return str(root.tk.call('winfo','containing',px,py))==path
+        state=dict(rect=rect(w),enabled=not w.instate(['disabled']),
+                   hit=owns(x+width-10,y+height//2),pointer=owns(*root.winfo_pointerxy()))
+        if isinstance(w,ttk.Combobox):
+            lb=path+'.popdown.f.l'
+            visible=root.tk.call('winfo','exists',lb) and root.tk.call('winfo','ismapped',lb)
+            state.update(value=w.get(),options=list(map(str,w.cget('values'))),selected=w.current(),
+                         shown=list(map(str,root.tk.call(lb,'get',0,'end'))) if visible else [])
+        else:
+            menu=str(w.cget('menu'))
+            end=str(root.tk.call(menu,'index','end')) if menu else 'none'
+            labels=[str(root.tk.call(menu,'entrycget',i,'-label'))
+                    for i in range(int(end)+1) if str(root.tk.call(menu,'type',i))
+                    not in ('separator','tearoff')] if end!='none' else []
+            state.update(value=str(w.cget('text')),options=labels,selected=None,shown=[])
+        return state
     def positions():
         if request.is_file():
             marker = request.read_text(encoding='ascii')
@@ -38,10 +58,10 @@ def _ui04_probe(root):
                 if not (isinstance(widget,ttk.Button) or hasattr(widget,'role')):
                     continue
                 x,y,w,h = rect(widget)
-                target = root.winfo_containing(x+w//2,y+h//2)
-                hit = target is widget or str(target).startswith(str(widget)+'.')
+                target = root.tk.call("winfo","containing",x+w//2,y+h//2)
+                hit = str(target)==str(widget) or str(target).startswith(str(widget)+'.')
                 visible[str(widget)] = [rect(widget),hit]
-            current = dict(marker=marker,buttons=visible,mapped=mapped)
+            current = dict(marker=marker,buttons=visible,mapped=mapped,selectors={str(w):selector(w) for w in walk(root) if isinstance(w,(ttk.Combobox,ttk.Menubutton))})
             temp = response.with_suffix('.tmp')
             temp.write_text(json.dumps(current),encoding='utf-8')
             temp.replace(response)

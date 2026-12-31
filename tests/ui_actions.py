@@ -68,6 +68,42 @@ def check_menu_targets(row):
     require(not expected, f'missing menu clicks: {sorted(expected)}')
 
 
+SELECTORS = {'Dreamhild': (9,{7,8}), 'RestoRenate': (11,{3,4,10}),
+             'Scalerina': (8,{6}), 'DiaDoris': (3,set())}
+
+
+def check_selectors(app,row):
+    """Do not credit disabled selectors, stale clicks or a different popup."""
+    fields=row['probe']['fields']
+    count,disabled=SELECTORS[app]
+    require(len(fields)==len(row['menus'])==row['expected_menus']==count,
+            'missing selectors')
+    require(len({field[0] for field in fields})==count,'duplicate selector')
+    x,y,w,h=row['client']
+    for index,(field,record) in enumerate(zip(fields,row['menus'])):
+        require(isinstance(record,dict) and record.get('path')==field[0]
+                and record.get('index')==index, f'wrong target {index}')
+        require(all(record.get(k) is True for k in ('hit','pointer','focus','closed','unchanged')),
+                f'missed or changed menu {index}')
+        bounds=record['bounds']
+        require(inside(bounds,(x,y,x+w,y+h)) and inside(bounds,row['work']), 'off-screen target')
+        popup=record['popup']
+        require(record.get('enabled') is (index not in disabled), f'unexpected state {index}')
+        if index in disabled:
+            require(popup is None and record['shown']==[], f'inactive menu opened {index}')
+            continue
+        require(popup and inside(popup,row['work']) and popup[0]<bounds[2] and bounds[0]<popup[2],
+                f'wrong popup {index}')
+        labels=record['options']
+        require(labels and isinstance(labels,list), f'empty list {index}')
+        if field[1]!='Menubutton':
+            selected=record['selected']
+            require(-1<=selected<len(labels) and (selected==-1 or labels[selected]==record['value']),
+                    f'wrong selection {index}')
+            labels=[('✓  ' if i==selected else '    ')+v for i,v in enumerate(labels)]
+        require(record.get('shown')==labels,f'wrong menu content or checkmark {index}')
+
+
 def check_actions(app, row):
     lang = row['lang']
     index = ('de', 'en').index(lang)
@@ -83,7 +119,10 @@ def check_actions(app, row):
             and inside(change, row['work']) and inside(change, (x, y, x + w, y + h)),
             'no visible keyboard navigation inside the application')
     require(row['frame'] == row['restored'], 'window did not restore its bounds')
-    check_menu_targets(row)
+    if app in SELECTORS:
+        check_selectors(app,row)
+    else:
+        check_menu_targets(row)
     if app in HELP:
         title, bounds, _ = row['help']
         require(title == HELP[app][index] and inside(bounds, row['work']), 'wrong F1 title or bounds')
