@@ -146,7 +146,8 @@ def exercise(project,source,folder,tracks,dpi,lang):
     name=f"{dpi}-{lang}"
     config=folder/name
     config.mkdir()
-    (config/"settings.json").write_text(json.dumps(dict(language=lang)))
+    settings=dict(language=lang,input_dir=str(folder),output_dir=str(config))
+    (config/"settings.json").write_text(json.dumps(settings),encoding="utf-8")
     window=MainWindow(config)
     errors=[]
     def report(*exc):
@@ -201,3 +202,5 @@ def exercise(project,source,folder,tracks,dpi,lang):
     finally:
         window.dirty=False
         window.close()
+    assert json.loads((config/"settings.json").read_text(encoding="utf-8"))==settings
+    print("SETTINGS ROUNDTRIP",dpi,lang,flush=True)

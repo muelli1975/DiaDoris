@@ -137,7 +137,45 @@ if profile!="controls":
         command = [Path(v).name if str(v).endswith((".f32", ".mp4")) else v for v in command[1:]]
         return movie, frames, command
 
+    # Abort after encoding has started, then reuse precisely the same output path.
+    from threading import Event
+    from transcora.core.engine import Cancelled
+    aborted = folder / f"{profile}-0.mp4"
+    token = Event()
+    milestones = []
+    def interrupt(value):
+        milestones.append(value)
+        if value > 20:
+            token.set()
+    settings = ExportSettings(width=160,height=90,quality=True)
+    try:
+        export_project(p,aborted,settings,token,interrupt)
+    except Cancelled:
+        assert token.is_set() and 20 < milestones[-1] < 90
+    else:
+        raise AssertionError("The interrupted export completed")
+    assert not aborted.exists() and not list(folder.glob(".diadoris-*"))
     movie, raw, command = capture_export(0)
+    assert movie == aborted
+    protected = digest(movie.read_bytes())
+    try:
+        export_project(p,movie,settings)
+    except ValueError as error:
+        assert "already exists" in str(error)
+    else:
+        raise AssertionError("Existing output was accepted")
+    assert digest(movie.read_bytes())==protected and digest(source.read_bytes())==original
+    assert not list(folder.glob(".diadoris-*"))
+    print("INTERRUPT RETRY PROTECT",profile,milestones[-1],flush=True)
+    assert tools.ffprobe.parent==tools.ffmpeg.parent
+    streams = json.loads(subprocess.check_output([str(tools.ffprobe),"-v","error","-of","json",
+        "-show_entries","stream=codec_name,codec_type,width,height,sample_rate,channels,avg_frame_rate,color_space,color_transfer,color_primaries",
+        str(movie)]))["streams"]
+    video,audio_info=streams
+    assert (video["codec_name"],video["width"],video["height"],video["avg_frame_rate"])==("h264",320,90,"30/1")
+    assert all(video[k]=="bt709" for k in ("color_space","color_transfer","color_primaries"))
+    assert (audio_info["codec_name"],audio_info["sample_rate"],audio_info["channels"])==("aac","48000",2)
+    print("STREAMS",profile,streams,flush=True)
     def decode(*params):
         return subprocess.check_output([str(tools.ffmpeg),"-v","error","-i",str(movie),*params,"-"])
     rgb=decode("-map","0:v","-f","rawvideo","-pix_fmt","rgb24")
@@ -147,7 +185,7 @@ if profile!="controls":
         size = 320 * 90 * 3
         return [digest(payload[i:i+size]) for i in range(0, len(payload), size)]
 
-    data=dict(input=original,project=asdict(p),preview=eyes,frames=36,video=digest(rgb),audio=digest(sound),
+    data=dict(streams=streams,input=original,project=asdict(p),preview=eyes,frames=36,video=digest(rgb),audio=digest(sound),
               before=raw, decoded=hashes(rgb), encoder=command, ffmpeg=digest(Path(tools.ffmpeg).read_bytes()))
     print("PARITY",__version__,original,eyes,len(rgb),data["video"],len(sound),data["audio"])
     (folder/(profile+".json")).write_text(json.dumps(data,indent=2),encoding="utf-8")
@@ -157,7 +195,7 @@ if profile!="controls":
         audio = decode("-map","0:a","-f","s16le")
         print("REPEAT", profile, index, digest(again),
               [i for i,(a,b) in enumerate(zip(hashes(again),data["decoded"])) if a != b])
-        assert repeated == raw and params == command and audio == sound and len(again) == len(rgb)
+        assert repeated == raw and params == command and audio == sound and again == rgb
     if profile=="candidate":
         previous = json.loads((folder/"previous.json").read_text(encoding="utf-8"))
         for key in ("before", "decoded"):
