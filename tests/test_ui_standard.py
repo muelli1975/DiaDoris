@@ -134,6 +134,24 @@ class StandardTests(unittest.TestCase):
                 self.assertEqual(parent, [] if consume else [box])
         self.assertFalse(self.errors, self.errors)
 
+    def press_and_repeat(self, root, button, key):
+        if key == "KP_Enter" and root.tk.call("tk", "windowingsystem") == "win32":
+            # Both Enter keys use VK_RETURN. Only the keypad key has the
+            # extended bit, which Tk event_generate cannot set on Windows.
+            import ctypes
+            from ctypes import wintypes
+            post = ctypes.windll.user32.PostMessageW
+            post.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+            post.restype = wintypes.BOOL
+            for flags in (0x011C0001, 0x411C0001, 0x411C0001):
+                self.assertTrue(post(button.winfo_id(), 0x0100, 0x0D, flags))
+            self.assertTrue(post(button.winfo_id(), 0x0101, 0x0D, 0xC11C0001))
+        else:
+            for _ in range(3):
+                button.event_generate("<KeyPress-" + key + ">")
+            button.event_generate("<KeyRelease-" + key + ">")
+        root.update()
+
     def test_start_does_not_cancel_on_key_repeat(self):
         root = self.window()
         hits = []
@@ -150,22 +168,7 @@ class StandardTests(unittest.TestCase):
         for key in ("Return", "KP_Enter", "space"):
             count = len(hits)
             self.ui.action(button, "start")
-            if key == "KP_Enter" and root.tk.call("tk", "windowingsystem") == "win32":
-                # Both Enter keys use VK_RETURN. Only the keypad key has the
-                # extended bit, which Tk event_generate cannot set on Windows.
-                import ctypes
-                from ctypes import wintypes
-                post = ctypes.windll.user32.PostMessageW
-                post.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-                post.restype = wintypes.BOOL
-                for flags in (0x011C0001, 0x411C0001, 0x411C0001):
-                    self.assertTrue(post(button.winfo_id(), 0x0100, 0x0D, flags))
-                self.assertTrue(post(button.winfo_id(), 0x0101, 0x0D, 0xC11C0001))
-            else:
-                for _ in range(3):
-                    button.event_generate("<KeyPress-" + key + ">")
-                button.event_generate("<KeyRelease-" + key + ">")
-            root.update()
+            self.press_and_repeat(root, button, key)
             self.assertEqual(len(hits) - count, 1, key)
         self.assertEqual(len(hits), 3)
         button.state(["disabled"])
@@ -173,6 +176,57 @@ class StandardTests(unittest.TestCase):
         root.update()
         self.assertEqual(len(hits), 3)
         self.assertEqual(before, button.winfo_geometry())
+        self.assertFalse(self.errors, self.errors)
+
+    def test_dialog_actions(self):
+        import sys
+        from unittest.mock import patch
+        sys.path.insert(0, str(ROOT))
+        try:
+            from diadoris import app_dialogs
+        finally:
+            sys.path.pop(0)
+        root = self.window()
+        root.update()
+        style = self.ttk.Style(root)
+        sizes = {}
+        def inspect(dialog, window=None):
+            self.assertIs(dialog, window)
+            try:
+                dialog.update()
+                cancel = dialog.initial_focus
+                accept = cancel.master.children["accept"]
+                for button in (cancel, accept):
+                    name = button.cget("style")
+                    self.assertEqual(style.layout(name)[0][0], "Standard04.normal")
+                    self.assertEqual(button.bindtags()[0], "Standard04Keys")
+                    key = button.cget("text")
+                    size = (button.winfo_width(), button.winfo_height())
+                    print("DD_DIALOG", key, size)
+                    self.assertEqual(sizes.setdefault(key, size), size)
+                    hits = []
+                    button.configure(command=lambda: hits.append(1))
+                    button.focus_force()
+                    dialog.update()
+                    for disabled in (False, True):
+                        button.state(["disabled" if disabled else "!disabled"])
+                        for key in ("Return", "KP_Enter", "space"):
+                            count = len(hits)
+                            self.press_and_repeat(root, button, key)
+                            self.assertEqual(len(hits) - count, int(not disabled), key)
+                    button.state(["!disabled"])
+                cancel.focus_force()
+                dialog.update()
+                cancel.event_generate("<Escape>")
+                self.assertFalse(dialog.winfo_exists())
+            finally:
+                if dialog.winfo_exists():
+                    dialog.cancel()
+        with patch.object(app_dialogs.ActionDialog, "wait_window", inspect):
+            for language in ("de", "en", "de", "en"):
+                self.assertFalse(app_dialogs.askyesno("Test", "Test", parent=root,
+                                 language=language, action=("Löschen", "Delete")))
+        self.assertEqual(set(sizes), {"Abbrechen", "Cancel", "Löschen", "Delete"})
         self.assertFalse(self.errors, self.errors)
 
     def test_long_popup_preserves_selection(self):
