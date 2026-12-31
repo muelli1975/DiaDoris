@@ -33,6 +33,8 @@ from .render import Renderer, preview_pair
 from .video import VIDEO_EXTENSIONS, inspect_video
 from .audio import audio_duration, mix_audio, pcm16, RATE
 from .export import export_project
+from .log_retention import expire_logs
+from transcora.core.model import app_root
 from .controls_guide import show_guide
 from .dialogs import PropertiesDialog, ProjectDialog, ExportDialog
 from .titles import TitleEditor
@@ -153,6 +155,7 @@ class MainWindow(TkinterDnD.Tk):
         height = min(px(980), self.winfo_screenheight() - px(90))
         self.geometry(f"{width}x{height}")
         self.minsize(min(px(980), width), min(px(680), height))
+        expire_logs(app_root() / "logs")
         self.project = Project()
         self.path = None
         self.dirty = False
