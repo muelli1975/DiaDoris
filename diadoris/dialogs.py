@@ -369,14 +369,22 @@ class PropertiesDialog(FormDialog):
                         "Duration must be positive.",
                     )
                 )
+        source_fields = {"layout", "swap"} & values.keys()
         for obj in self.objects:
-            if {"layout", "swap"} & values.keys():
-                res = copy.deepcopy(self.project.resource(obj.resource))
-                res.id = uid()
-                self.project.resources.append(res)
-                obj.resource = res.id
-            for k, v in values.items():
-                setattr(res if k in ("layout", "swap") else obj, k, v)
+            if source_fields:
+                original = self.project.resource(obj.resource)
+                # A timing or name edit must preserve references, including
+                # shared media. Detach only for a change in interpretation.
+                if any(getattr(original, k) != values[k] for k in source_fields):
+                    separate = copy.deepcopy(original)
+                    separate.id = uid()
+                    for key in source_fields:
+                        setattr(separate, key, values[key])
+                    self.project.resources.append(separate)
+                    obj.resource = separate.id
+            for key, value in values.items():
+                if key not in source_fields:
+                    setattr(obj, key, value)
 
 
 class ExportDialog(FormDialog):

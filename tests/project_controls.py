@@ -90,6 +90,18 @@ def check_editor(window,dialog,key,value):
 
 def limits(window,project):
     draft=copy.deepcopy(project)
+    a,b=draft.slides
+    b.resource=a.resource
+    count=len(draft.resources)
+    for key,value in (("duration",.8),("name","Test"),("swap",True)):
+        editor=PropertiesDialog(draft,[a],"slides",window.tr,window)
+        editor.set(key,value)
+        editor.accept()
+        assert editor.accepted
+        if key!="swap":
+            assert a.resource==b.resource and len(draft.resources)==count
+    assert a.resource!=b.resource and len(draft.resources)==count+1
+    assert draft.resource(a.resource).swap and not draft.resource(b.resource).swap
     for dialog,key,low,step in (
         (ProjectDialog(draft,window.tr,window),"default_duration",.01,.1),
         (TitleEditor(draft,draft.overlays[0].title,window.tr,window),"size",.1,1),
