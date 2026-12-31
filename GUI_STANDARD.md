@@ -1,10 +1,26 @@
 # DiaDoris 0.2 · Entwicklungsstand
 
-Maßgeblich ist der [gemeinsame Gestaltungs- und Bedienstandard 0.9](https://github.com/muelli1975/StereoFine/blob/d49262489005ed775356e7cefd5d60aee067b251/docs/Gestaltungs-und-Bedienstandard_0.9.md). Fassung 0.9 ordnet den Untertitel im breiten Kopf rechts neben dem Namen an, in schmalen Seitenleisten darunter. Die Regeln für Farben und Mausrad aus Fassung 0.8 gelten weiter. Vorhandene Scrollleistenpfeile sind hellgold, gesperrte Pfeile und Griffe bleiben grau. Schieberegler und Trennlinien bleiben unverändert. Die Version steht im Hauptfenster nur in der Systemtitelleiste im Format „Programmname – Version“.
+Maßgeblich ist der [gemeinsame Gestaltungs- und Bedienstandard 0.9](docs/Gestaltungs-und-Bedienstandard_0.9.md). Fassung 0.9 ordnet den Untertitel im breiten Kopf rechts neben dem Namen an, in schmalen Seitenleisten darunter. Die Regeln für Farben und Mausrad aus Fassung 0.8 gelten weiter. Vorhandene Scrollleistenpfeile sind hellgold, gesperrte Pfeile und Griffe bleiben grau. Schieberegler und Trennlinien bleiben unverändert. Die Version steht im Hauptfenster nur in der Systemtitelleiste im Format „Programmname – Version“.
+
+## Geltungsbereich und Nachweise
+
+- Die [lokale Normfassung 0.9](docs/Gestaltungs-und-Bedienstandard_0.9.md) entspricht dem [festen Stand in StereoFine](https://github.com/muelli1975/StereoFine/blob/d49262489005ed775356e7cefd5d60aee067b251/docs/Gestaltungs-und-Bedienstandard_0.9.md). Die Git-Dateikennung lautet `dcebba52ba37e079dd5642c858c59d3829cac1ce`. Der Abgleich funktioniert ohne Netzwerk.
+- Der gemeinsame Tk-Baustein `ui_standard.py` hat den Implementierungsstand 0.8. Für Kopfzeilen und das Anwendungsfenster ist der jeweilige Aufrufer zuständig.
+- Die Windows-Messung 0.5 prüft in der Messfassung zusätzliche interne Zustände. Die reguläre Fassung wird von außen auf Fensterstart, Bedienung und Schließen geprüft. Maßgeblich sind die tatsächlich ausgeführten Fälle mit Archivprüfsumme. Eine bestandene Quellprüfung lässt noch keine Aussage über den Paketstart zu.
+- `python tests/test_ui_actions.py` prüft Normkopie, Baustein, Pflichtaktionen und Gegenproben. Bei einer neuen Fassung Referenz, lokale Kopie und Prüfwerte gemeinsam aktualisieren. Vor dem Austausch die unten aufgeführten Besonderheiten am Programm nachprüfen.
 
 ## Besonderheiten und Prüffälle
 
 Die untere Aktionszeile bleibt erreichbar. Die lokalen Tasten der Buttons haben Vorrang vor den globalen Kürzeln für Wiedergabe und Eigenschaften. Die vier Spuren und der Titeleditor behalten ihre Aufgaben.
+
+### Maße und Vorrang der Eingaben
+
+Alle folgenden Maße sind Ausgangswerte bei 96 DPI. `diadoris/windows_dpi.py` skaliert die Einzelmaße. Die Tabelle summiert die skalierten Spaltenbreiten. So fallen Rundung und Trefferflächen auch bei 125 und 150 Prozent zusammen.
+
+- Die Spalten sind 245, 80, 116, 205, 75, 75, 180, 75, 75, 180, 75, 75 und 125 Pixel breit. Der Kopf benötigt 51 Pixel, die Hauptzeile 78 und die Zusatzzeile 46. Die Vorschaubilder benötigen 96 × 54 Pixel.
+- Die Pegelanzeige erhält 90 Pixel Breite. Die tatsächliche Höhe des Bildrechtecks bestimmt die Position der dB-Marken. Beim Größenwechsel die Anzeige zusammen mit der Vorschau prüfen.
+- Lokale Tastaturaktionen über `Standard04Keys` haben Vorrang vor den Klassenbindungen und den Kürzeln des Hauptfensters. Eine behandelte Eingabe endet am zuständigen Steuerelement. Der Dialog hat sein eigenes Fenster. Die Eingabetaste bestätigt eine Aktion genau einmal.
+- Nur das fokussierte Zahlenfeld verarbeitet das Mausrad als Erhöhen oder Verringern. Sonst scrollt der Formularbereich. `tests/project_controls.py` prüft die vier Spuren an beiden Listenenden, die Grenzwerte und den Titeleditor.
 
 ## Wartung
 
