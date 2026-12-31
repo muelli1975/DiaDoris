@@ -1,4 +1,4 @@
-name: DiaDoris · Observe normal Windows launch
+name: Historical 52299615147 · DiaDoris · Observe normal Windows launch
 'on':
   push:
     branches:
@@ -8,12 +8,14 @@ permissions:
   actions: read
 jobs:
   windows-test:
-    if: contains(github.event.head_commit.message, '[ui04-launch]')
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[ui04-launch]')
     runs-on: windows-2025
     timeout-minutes: 65
     env:
       OPENBLAS_NUM_THREADS: '1'
       PYTHONUTF8: '1'
+      REVIEW_ARCHIVE_SHA: 911d8823d9cf84e17d1b368ba01fc9b2c510127087313baf593da136f7239a49
+      REVIEW_SOURCE: ae3394afbc61db4002ed53ddca082c67c5c53451
       REVIEW_SHA: d0682d23fd60bab01ec3f7a1bef2a869c0d38583e44d7a5e8ba3b877552d319f
     steps:
     - uses: actions/checkout@v4
@@ -30,12 +32,20 @@ jobs:
         github-token: ${{ github.token }}
         run-id: 52299615147
         path: ui-package
+    - name: Verify the original archive before extraction
+      shell: pwsh
+      run: |
+        $zip = @(Get-ChildItem ui-package -File -Filter '*.zip')
+        if ($zip.Count -ne 1 -or $zip[0].Name -cne 'DiaDoris_0.2_Test_Windows_x64.zip') { throw 'Unexpected historical package' }
+        $sha = (Get-FileHash -LiteralPath $zip[0].FullName -Algorithm SHA256).Hash
+        if ($sha -ne $env:REVIEW_ARCHIVE_SHA) { throw 'Historical ZIP mismatch' }
+        "Historical replay only · run 52299615147 · source $env:REVIEW_SOURCE · ZIP $sha · expected EXE $env:REVIEW_SHA" >> $env:GITHUB_STEP_SUMMARY
     - run: python -m pip install Pillow
     - run: python tests/ui_launch.py DiaDoris 0.2
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: DiaDoris-0.2-Windows-Normal
+        name: Historical-52299615147-DiaDoris-0.2-Windows-Normal
         path: ui-results/
         retention-days: 14
         if-no-files-found: error
