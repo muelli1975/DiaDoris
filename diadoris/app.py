@@ -211,6 +211,7 @@ class MainWindow(TkinterDnD.Tk):
             if self.tk.call("info", "commands", str(self)):
                 self.update_idletasks()
                 self.attributes("-alpha", 1.0)
+                windows_dpi.track_normal_placement(self)
 
     def tr(self, de, en=None):
         return de if self.language == "de" else en or de
