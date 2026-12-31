@@ -10,7 +10,7 @@ ADAPTER = ROOT / "diadoris"
 
 class StandardTests(unittest.TestCase):
     def test_pinned_adapters(self):
-        for name, digest in {'ui_standard.py': '5aeaf97b04792eaa8c488896a72ed0bf83e30b5fb949f42875e19babbf65548b'}.items():
+        for name, digest in {'ui_standard.py': '5a22662ba1f182f7d62f0ce3f52fa70d305cf1d940405bdac2d68e6adccb790e'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
@@ -26,6 +26,34 @@ class StandardTests(unittest.TestCase):
         spec = spec_from_file_location("standard04", ADAPTER / "ui_standard.py")
         self.ui = module_from_spec(spec)
         spec.loader.exec_module(self.ui)
+
+    def test_button_tile_keeps_padding_and_dash_phase(self):
+        try:
+            root = self.tk.Tk()
+        except self.tk.TclError as exc:
+            self.skipTest(str(exc))
+        self.addCleanup(root.destroy)
+        style = self.ttk.Style(root)
+        style.theme_use("clam")
+        root._ui_images = []
+        for role in ("normal", "start", "danger"):
+            name = role + ".TButton"
+            root._ui_roles = {name: role}
+            self.ui._button_style(root, style, name, False)
+            button = self.ttk.Button(root, style=name, text="", width=1)
+            # The texture must never impose a 64 px control height.
+            self.assertLess(button.winfo_reqheight(), 64)
+            for state in ({}, {"focus":True}, {"hover":True}, {"disabled":True}):
+                spec = self.ui.colors(role, **state)
+                image = self.ui._tile(root, spec)
+                fill, edge, _, width, dashed = spec
+                self.assertEqual((image.width(),image.height()),(64,64))
+                rgb = {c:tuple(v//257 for v in root.winfo_rgb(c)) for c in (fill,edge)}
+                for i in range(2,62):
+                    ink = edge if not dashed or i%5<3 else fill
+                    self.assertEqual(image.get(i,0),rgb[ink])
+                    self.assertEqual(image.get(63,i),rgb[ink])
+                    self.assertEqual(image.get(i,width),rgb[fill])
 
     def test_work_area_includes_caption_and_taskbar(self):
         for scale, bottom in ((1, 1032), (1.25, 1020), (1.5, 1008)):

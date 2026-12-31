@@ -38,15 +38,17 @@ def draw_tick(img, size, ink):
 
 
 def _tile(master, spec):
-    # Two fixed pixels of padding, with tiled edges. Never draw two focus rings.
+    # Use a 60 px center so wide buttons require fewer image draws.
+    # Both are whole multiples of the five-pixel dash, with two fixed edges.
+    size = 64
     fill, line, _, width, dashed = spec
-    img = tk.PhotoImage(master=master, width=14, height=14)
-    img.put(fill, to=(0, 0, 14, 14))
-    for i in range(14):
-        if not dashed or i % 5 < 3:
-            for x in (0, 14 - width):
-                img.put(line, to=(x, i, x + width, i + 1))
-                img.put(line, to=(i, x, i + 1, x + width))
+    img = tk.PhotoImage(master=master, width=size, height=size)
+    img.put(fill, to=(0, 0, size, size))
+    for i in range(0, size, 5 if dashed else size):
+        stop = min(i + 3, size) if dashed else size
+        for pos in (0, size - width):
+            img.put(line, to=(pos, i, pos + width, stop))
+            img.put(line, to=(i, pos, stop, pos + width))
     return img
 
 
@@ -60,7 +62,7 @@ def _button_style(root, style, name, menu):
         root._ui_images.extend((normal, off, hot, ring))
         style.element_create(element, "image", normal, ("disabled", off),
                              ("active", hot), ("pressed", hot), ("selected", hot),
-                             ("focus", "!user1", ring), border=2, sticky="nswe")
+                             ("focus", "!user1", ring), border=2, width=14, height=14, sticky="nswe")
     if style.layout(name)[0][0] == element:
         return
     children = [("Button.label", {"sticky": "nswe"})]
