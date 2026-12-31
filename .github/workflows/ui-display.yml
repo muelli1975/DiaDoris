@@ -20,6 +20,55 @@ jobs:
     - uses: muelli1975/StereoFine/.github/actions/early-start@86a4f3b7e1c8ebbc53d8da39dd2cb75f61fd4984
       with:
         token: ${{ github.token }}
+  project-replay:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[project-replay]')
+    runs-on: windows-2025
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PYTHONUTF8: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+        ref: 74e3f8d2d4e590e0975c2d761a07ab0ee548b1d7
+        path: previous
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: muelli1975/StereoFine
+        ref: 86a4f3b7e1c8ebbc53d8da39dd2cb75f61fd4984
+        persist-credentials: false
+        path: checks
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /tests/package_sources.py
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      shell: powershell
+    - run: python -m pip install -r requirements-build.txt
+    - name: Authenticate the original ZIP even when only the comparison failed
+      env:
+        NOTE: ${{ github.event.head_commit.message }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if ($env:NOTE -notmatch '\[project-replay\] (\d+) ([a-f0-9]{64})\b') { throw 'Missing archive identity' }
+        "PROJECT_RUN=$($Matches[1])" >> $env:GITHUB_ENV
+        "PROJECT_SHA=$($Matches[2])" >> $env:GITHUB_ENV
+        $env:NOTE = "[startup-test] $($Matches[1]) $($Matches[2])"
+        python checks/tests/package_sources.py --startup
+    - name: Repeat both exports, compare frame pairs and check all four tracks
+      run: |
+        python -m zipfile -e (Get-ChildItem ui-package -Filter *.zip).FullName extracted
+        if ($LASTEXITCODE) { throw 'Cannot extract the project package' }
+        python -u tests/project_contract.py run --replay $env:PROJECT_RUN $env:PROJECT_SHA
   response:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[response-test]')
     runs-on: windows-2022

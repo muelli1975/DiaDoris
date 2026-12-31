@@ -20,7 +20,18 @@ if profile == "run":
     folder.mkdir()
     from ui_evidence import checked, digest
     archive,=Path("ui-package").glob("*.zip")
-    build=checked(archive,"DiaDoris","0.2",digest(base/"extracted/DiaDoris/DiaDoris.exe"))
+    binary = digest(base/"extracted/DiaDoris/DiaDoris.exe")
+    if len(sys.argv) == 5 and sys.argv[2] == "--replay":
+        # package_sources checked the original run on this branch before extraction.
+        from ui_evidence import describe
+        build = json.loads(archive.with_name("build.json").read_text(encoding="utf-8-sig"))
+        assert build["app"] == "DiaDoris" and build["version"] == "0.2"
+        assert build["repository"] == "muelli1975/DiaDoris" and build["platform"] == "Windows_x64"
+        assert (build["run"],build["archive_sha256"]) == tuple(sys.argv[3:])
+        assert describe(archive,build) == build and build["exe_sha256"] == binary
+        print("PROJECT REPLAY",build)
+    else:
+        build=checked(archive,"DiaDoris","0.2",binary)
     assert build["mode"]=="regular"
     (folder/"build.json").write_text(json.dumps(build))
     assert not (base / "previous/tools/ffmpeg").exists()
