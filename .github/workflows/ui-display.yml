@@ -69,6 +69,26 @@ jobs:
       env:
         UI05_REUSE: '1'
         UI05_REVIEW: '1'
+    - uses: actions/checkout@v4
+      name: Check out the pinned 0.1 project writer for compatibility checks
+      if: always() && env.BUILD_MODE == 'regular' && hashFiles('ui-package/build.json') != ''
+      with:
+        persist-credentials: false
+        ref: 74e3f8d2d4e590e0975c2d761a07ab0ee548b1d7
+        path: previous
+    - name: Compare both views and exported video, edit four tracks at three display scales
+      if: always() && env.BUILD_MODE == 'regular' && hashFiles('ui-package/build.json') != ''
+      run: python -u tests/project_contract.py run
+      timeout-minutes: 18
+    - uses: actions/upload-artifact@v4
+      if: always() && env.BUILD_MODE == 'regular'
+      with:
+        name: DiaDoris-0.2-Project-Checks
+        path: |
+          project-check/*.json
+          project-check/*.dido
+        if-no-files-found: error
+        retention-days: 7
     - uses: actions/upload-artifact@v4
       with:
         name: DiaDoris-0.2-Windows-UI-Checks-${{ env.BUILD_MODE }}

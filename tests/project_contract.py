@@ -1,0 +1,120 @@
+"""Compare a real .dido written by 0.1 with the extracted 0.2 program modules."""
+from pathlib import Path
+from dataclasses import asdict
+import hashlib
+import importlib.util
+import json
+import shutil
+import subprocess
+import sys
+import wave
+
+base = Path(__file__).resolve().parents[1]
+folder = base / "project-check"
+source = folder / "Vier Spuren Ä.dido"
+tracks = ("slides", "overlays", "audio1", "audio2")
+profile = sys.argv[1]
+if profile == "run":
+    from ui_display import scale
+    folder.mkdir()
+    from ui_evidence import checked, digest
+    archive,=Path("ui-package").glob("*.zip")
+    build=checked(archive,"DiaDoris","0.2",digest(base/"extracted/DiaDoris/DiaDoris.exe"))
+    assert build["mode"]=="regular"
+    (folder/"build.json").write_text(json.dumps(build))
+    assert not (base / "previous/tools/ffmpeg").exists()
+    shutil.copytree(base / "extracted/DiaDoris/tools/ffmpeg", base / "previous/tools/ffmpeg")
+    def check(*args):
+        subprocess.run([sys.executable, "-u", __file__, *args], check=True, timeout=165)
+    check("previous")
+    check("candidate")
+    try:
+        for dpi in (96,120,144):
+            scale(dpi)
+            for lang in ("de","en"):
+                check("controls",str(dpi),lang)
+    finally:
+        scale(96)
+    sys.exit()
+
+if profile == "previous":
+    sys.path.insert(0,str(base / "previous"))
+else:
+    # Use the shipped code objects and FFmpeg. The external test interpreter
+    # supplies third-party dependencies. The regular EXE is also run separately.
+    from PyInstaller.archive.readers import CArchiveReader
+    dist = base / "extracted/DiaDoris"
+    archive = CArchiveReader(str(dist/"DiaDoris.exe")).open_embedded_archive("PYZ.pyz")
+    class Shipped:
+        def find_spec(self,name,path=None,target=None):
+            if name.split(".")[0] in ("diadoris","transcora"):
+                assert name in archive.toc, name
+                return importlib.util.spec_from_loader(name,self,is_package=archive.toc[name][0] in (1,3))
+        def create_module(self,spec):
+            return None
+        def exec_module(self,mod):
+            name=mod.__name__
+            mod.__file__=str(dist.joinpath(*name.split(".")))+".py"
+            code=archive.extract(name)
+            if code is not None:
+                exec(code,mod.__dict__)
+    sys.meta_path.insert(0,Shipped())
+
+from PIL import Image
+from diadoris import __version__
+from diadoris.model import Project, Slide, Clip, Title, Element, load_project, save_project
+from diadoris.render import Renderer
+from diadoris.export import export_project, ExportSettings
+from transcora.core.toolchain import Toolchain
+assert __version__==("0.1" if profile=="previous" else "0.2"),__version__
+tools=Toolchain.find()
+assert tools.ffmpeg.is_relative_to(base/"previous" if profile=="previous" else dist)
+if profile=="previous":
+    p=Project(width=160,height=90,start_fade=0,end_fade=0)
+    wav=folder/"Stille.wav"
+    with wave.open(str(wav),"wb") as w:
+        w.setparams((2,2,48000,0,"NONE",""))
+        w.writeframes(bytes(48000*4))
+    audio=p.add_resource(wav,"audio")
+    for number,colors in enumerate([("red","blue"),("green","purple")],1):
+        path=folder/f"Paar {number}.png"
+        picture=Image.new("RGB",(320,90),colors[0])
+        picture.paste(colors[1],(160,0,320,90))
+        picture.save(path)
+        res=p.add_resource(path,layout="full_sbs")
+        slide=Slide(name=path.stem,resource=res.id,duration=.6,transition="cut",transition_duration=0)
+        p.slides.append(slide)
+        caption=Title(elements=[Element(text=f"Titel {number}",size=15)])
+        p.overlays.append(Clip(anchor=slide.id,name=f"Text {number}",title=caption,hold=.2,fade_in=.1,fade_out=.1))
+        for idx,track in enumerate((p.audio1,p.audio2),1):
+            track.append(Clip(anchor=slide.id,name=f"Ton {idx} {number}",kind="audio",resource=audio.id,
+                              fade_in=0,hold=.3,fade_out=0,offset=.05*idx,gain_db=-idx))
+    save_project(p,source)
+p=load_project(source)
+assert not p.missing()
+digest=lambda b:hashlib.sha256(b).hexdigest()
+original=digest(source.read_bytes())
+if profile!="controls":
+    renderer=Renderer(p)
+    try:
+        eyes=[[digest(v.tobytes()) for v in renderer.frame(t)] for t in (0,.2,.59,.6,.8,1.19)]
+        assert all(left!=right for left,right in eyes) and eyes[0]!=eyes[1] and eyes[0]!=eyes[-1]
+    finally:
+        renderer.close()
+    movie=folder/(profile+".mp4")
+    export_project(p,movie,ExportSettings(width=160,height=90,quality=True))
+    def decode(*params):
+        return subprocess.check_output([str(tools.ffmpeg),"-v","error","-i",str(movie),*params,"-"])
+    rgb=decode("-map","0:v","-f","rawvideo","-pix_fmt","rgb24")
+    sound=decode("-map","0:a","-f","s16le")
+    assert len(rgb)==36*320*90*3 and sound
+    data=dict(input=original,project=asdict(p),preview=eyes,frames=36,video=digest(rgb),audio=digest(sound))
+    print("PARITY",__version__,original,eyes,len(rgb),data["video"],len(sound),data["audio"])
+    if profile=="candidate":
+        assert data==json.loads((folder/"previous.json").read_text(encoding="utf-8"))
+    (folder/(profile+".json")).write_text(json.dumps(data,indent=2),encoding="utf-8")
+    sys.exit()
+
+from project_controls import exercise
+exercise(p,source,folder,tracks,int(sys.argv[2]),sys.argv[3])
+assert digest(source.read_bytes())==original
