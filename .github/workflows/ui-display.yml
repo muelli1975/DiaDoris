@@ -34,6 +34,11 @@ jobs:
             if (!$row.unscaled -or $row.expected -lt 1 -or $row.menus.Count -ne $row.expected) {
               throw "Incomplete menu coverage at $($row.dpi) DPI, $($row.lang)"
             }
+            foreach ($menu in $row.menus) {
+              if (!$menu.fits -or !$menu.popup.Count -or $null -eq $menu.return_ms) {
+                throw "Popup or focus missing at $($row.dpi) DPI, $($row.lang), field $($menu.index)"
+              }
+            }
           }
         }
   startup:

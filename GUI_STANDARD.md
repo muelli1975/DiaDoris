@@ -30,6 +30,10 @@ Für beide Aktionen Leertaste, Eingabe und Eingabe am Nummernblock prüfen. Die 
 
 ## Prüfung der Dialoge und Pakete
 
+Beim Wechsel 100 → 125 → 150 → 100 % auf demselben Monitor die normale Fensterposition und Außenmaße vor und nach dem Wechsel vergleichen. Die Prüfung umfasst beide Sprachen. Eine manuelle Größen- oder Positionsänderung hat Vorrang. Beim Wechsel auf einen anderen Monitor darf das Fenster nicht auf den vorherigen zurückspringen. Ein Wechsel der Skalierung auf einem Bildschirm deckt diesen zweiten Fall nicht ab.
+
+Für den Vergleich derselben regulären ZIP auf Windows 2022 und 2025 die Layoutprüfung mit derselben Archivprüfsumme, Artefaktkennung und Messreferenz ausführen. Der Zusatz `[layout-2025]` wählt den Desktop der Messreferenz. Nur bei gleicher Größe der nutzbaren Fensterfläche die Klickpositionen übernehmen. Als Nachweis für eine Menüöffnung zählen ein sichtbares Menüfenster innerhalb der Arbeitsfläche und die Rückkehr zum Editor nach Escape.
+
 Im Bestätigungsdialog liefert der gemeinsame Standard die Kontur vor dem ersten Einblenden. Nur eigenständig gestartete Dialoge ohne diese Steuerung benötigen die lokalen Eingabetasten.
 
 Für den Vergleich der Reaktionszeiten und des Speicherbedarfs unter Windows gilt `[response-test] LAUFNUMMER SHA256`. Die Prüfsumme gehört zur ZIP-Datei der regulären Fassung. Die Prüfung vergleicht die beiden Programme auf demselben Desktop.
