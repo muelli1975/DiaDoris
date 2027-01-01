@@ -179,12 +179,9 @@ class MainWindow(TkinterDnD.Tk):
         self.snapshot_revision = -1
         self.temp = tempfile.TemporaryDirectory(prefix="diadoris-preview-")
         if configdir is None:
-            base = (
-                Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local/share"))
-                if sys.platform != "darwin"
-                else Path.home() / "Library/Application Support"
-            )
-            configdir = base / "StereoTools/DiaDoris"
+            configdir = app_root()
+            if not os.access(configdir, os.W_OK):
+                configdir = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local/share")) / "StereoTools/DiaDoris"
         self.configdir = Path(configdir)
         self.configdir.mkdir(parents=True, exist_ok=True)
         self.settings_path = self.configdir / "settings.json"
@@ -1560,7 +1557,7 @@ class MainWindow(TkinterDnD.Tk):
         command = (
             f'"{exe}" "%1"'
             if getattr(sys, "frozen", False)
-            else f'"{exe}" "{Path(__file__).resolve().parents[1] / "run_diadoris.py"}" "%1"'
+            else f'"{exe}" "{Path(__file__).resolve().parents[2] / "run_diadoris.py"}" "%1"'
         )
         for key, value in [
             (r"Software\Classes\.dido\OpenWithProgids\DiaDoris.Project", ""),

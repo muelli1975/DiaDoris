@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-ADAPTER = ROOT / "diadoris"
+ADAPTER = ROOT / "src/diadoris"
 
 
 class StandardTests(unittest.TestCase):
@@ -420,7 +420,7 @@ class StandardTests(unittest.TestCase):
     def test_dialog_actions(self):
         import sys
         from unittest.mock import patch
-        sys.path.insert(0, str(ROOT))
+        sys.path.insert(0, str(ROOT / 'src'))
         try:
             from diadoris import app_dialogs
         finally:

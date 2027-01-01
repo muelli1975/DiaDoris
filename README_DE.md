@@ -1,5 +1,7 @@
 # DiaDoris
 
+[Bedienungsanleitung](docs/portable/README_DE.md)
+
 Die Desktopoberfläche und der Titeleditor verwenden Tk. Vorschau und Export rendern Titel mit Pillow.
 
 DiaDoris erstellt stereoskopische Diaschauen aus Fotos, bearbeitbaren Titeln,

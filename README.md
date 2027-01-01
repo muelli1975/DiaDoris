@@ -1,5 +1,7 @@
 # DiaDoris
 
+[User guide](docs/portable/README_EN.md)
+
 The desktop interface and title editor use Tk. Preview and export render titles with Pillow.
 
 DiaDoris is a local stereoscopic slide-show editor for photos, editable titles,

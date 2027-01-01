@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0, str(ROOT / 'src'))
 from diadoris.model import Project,Slide,Title,Element
 from diadoris.export import export_project,ExportSettings
 

@@ -5,7 +5,7 @@ import wave
 import numpy as np
 from PIL import Image,ImageDraw
 
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0, str(ROOT / 'src'))
 from diadoris.model import Project,Slide,Clip,Title,Element,save_project
 
 

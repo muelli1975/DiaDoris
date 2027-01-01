@@ -99,9 +99,6 @@ def run(dpi,lang):
     name = f'regular-{dpi}-{lang}'
     row = dict(dpi=dpi, language=lang, build=build)
     folder = exe.parent
-    if APP=='DiaDoris':
-        folder=Path(os.environ['LOCALAPPDATA'])/'StereoTools'/APP
-        folder.mkdir(exist_ok=True,parents=True)
     (folder/'settings.json').write_text(json.dumps(dict(language=lang,schema_version=2)),encoding='utf-8')
     u.SetCursorPos(4,4)
     proc = subprocess.Popen([str(exe)],cwd=exe.parent)

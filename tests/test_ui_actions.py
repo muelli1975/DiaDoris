@@ -42,9 +42,9 @@ class OfflineReference(unittest.TestCase):
         from hashlib import sha1, sha256
         root = Path(__file__).resolve().parents[1]
         note = (root / "GUI_STANDARD.md").read_text(encoding="utf-8")
-        name = "docs/Gestaltungs-und-Bedienstandard_0.10.md"
-        source = "https://github.com/muelli1975/StereoFine/blob/7668e7e547191770d0ae425f230c2f15c47fffc0/" + name
-        blob = "30cf22e0dc2b1f424f2110f9a972dcb41b6ca1f7"
+        name = "docs/standards/Gestaltungs-und-Bedienstandard_0.10.md"
+        source = "https://github.com/muelli1975/StereoFine/blob/ba56867b165527c1e185a07ed65174cffac12595/" + name
+        blob = "d1de875d018e0906c4fb5c2b213971f645fbaa64"
         for token in ("(" + name + ")", source, blob):
             self.assertIn(token, note)
         data = (root / name).read_bytes().replace(b"\r\n", b"\n")
@@ -53,7 +53,7 @@ class OfflineReference(unittest.TestCase):
         for token in ("Fassung 0.10", "### Tooltips", "#858585", "2 px Eckenradius",
                       "### Abbruch und Leerlauf", "96 × 28", "### Kästchen und verzweigte Listen"):
             self.assertIn(token, data.decode("utf-8"))
-        module = (root / "diadoris/ui_standard.py").read_bytes().replace(b"\r\n", b"\n")
+        module = (root / "src/diadoris/ui_standard.py").read_bytes().replace(b"\r\n", b"\n")
         self.assertEqual(sha256(module).hexdigest(),
                          "594f99006b072aa05b1b6d42c0901a97e3f74a0557f42628e5cb13c3f2f185ed")
 

@@ -8,6 +8,8 @@ permissions:
 concurrency:
   group: diadoris-test-${{ github.ref }}
   cancel-in-progress: true
+env:
+  PYTHONPATH: src
 jobs:
   tests:
     runs-on: ubuntu-24.04

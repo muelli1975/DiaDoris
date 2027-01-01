@@ -58,9 +58,6 @@ def capture(name,r):
 def run(dpi,lang):
     name=f'{dpi}-{lang}'
     folder=exe.parent
-    if APP=='DiaDoris':
-        folder=Path(os.environ['LOCALAPPDATA'])/'StereoTools'/APP
-        folder.mkdir(exist_ok=True,parents=True)
     (folder/'settings.json').write_text(json.dumps({'language':lang,'schema_version':2}),encoding='utf-8')
     path=exe.parent/'ui04.json'
     path.unlink(missing_ok=True)

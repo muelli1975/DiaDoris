@@ -36,9 +36,6 @@ def first_tab(h, bounds):
 
 assert not os.environ.get('UI04_TEST_EXE')
 folder=exe.parent
-if APP=='DiaDoris':
-    folder=Path(os.environ['LOCALAPPDATA'])/'StereoTools'/APP
-    folder.mkdir(exist_ok=True,parents=True)
 settings=folder/'settings.json'
 def observe(dpi,iteration):
     tag=str(dpi)+'-'+str(iteration)
