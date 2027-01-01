@@ -1011,13 +1011,13 @@ class MainWindow(TkinterDnD.Tk):
         if group == 1 and not self.project.slides:
             return
         left = self.select_file(
-            self.tr("Linkes Halbbild auswählen", "Choose left half-image"),
+            self.tr("Linkes Halbbild auswählen", "Choose left view"),
             self.input_dir,
         )
         if not left:
             return
         right = self.select_file(
-            self.tr("Rechtes Halbbild auswählen", "Choose right half-image"),
+            self.tr("Rechtes Halbbild auswählen", "Choose right view"),
             str(Path(left).parent),
         )
         if not right:

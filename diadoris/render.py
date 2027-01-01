@@ -190,7 +190,7 @@ class Renderer:
                 pair=(first.crop((0,0,w,h//2)),first.crop((0,h//2,w,h)))
                 if resource.layout=='half_ou':pair=tuple(p.resize((w,h),Image.Resampling.LANCZOS) for p in pair)
             else:pair=(first,first.copy())
-            if pair[0].size!=pair[1].size:raise ValueError('Stereo half-images must have matching dimensions')
+            if pair[0].size!=pair[1].size:raise ValueError('Stereo views must have matching dimensions')
             return pair[::-1] if resource.swap else pair
         # File mtimes prevent stale pixels after resource replacement.
         stamp=tuple((p,Path(p).stat().st_mtime_ns) for p in (resource.path,resource.right) if p)
