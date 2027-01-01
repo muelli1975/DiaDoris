@@ -26,7 +26,7 @@ def main():
     source=folder/'source';source.mkdir(exist_ok=True)
     for name in ('src','docs','presets','scripts','tests','reference','assets','.github'):
         shutil.copytree(ROOT/name,source/name,ignore=shutil.ignore_patterns('__pycache__'),dirs_exist_ok=True)
-    for name in ('run_diadoris.py','requirements.txt','requirements-build.txt','README.md','README_DE.md','LICENSE','THIRD_PARTY.md'):shutil.copy2(ROOT/name,source/name)
+    for name in ('run_diadoris.py','requirements.txt','requirements-build.txt','README.md','README_DE.md', 'GUI_STANDARD.md','LICENSE','THIRD_PARTY.md'):shutil.copy2(ROOT/name,source/name)
     licenses=folder/'licenses';licenses.mkdir(exist_ok=True)
     for name in ('tkinterdnd2','sounddevice','cffi','pycparser','Pillow','numpy','pillow-heif'):
         try:

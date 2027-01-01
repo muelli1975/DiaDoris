@@ -69,6 +69,29 @@ def theme(root):
         root.option_add("*Menu." + key, value)
 
 
+def preview_border_px(displayed_image_width):
+    return max(16, round(max(0, displayed_image_width) * .030) + 2)
+
+
+def preview_size(image_size, viewport):
+    """Fit in physical display pixels, reserving the complete black surround."""
+    iw, ih = image_size
+    w, h = (max(1, int(n)) for n in viewport)
+    # A monotone search avoids rounding oscillations around the 3% boundary.
+    low, high = 0., min(w/iw, h/ih)
+    for _ in range(40):
+        factor = (low + high)/2
+        size = (max(1, round(iw*factor)), max(1, round(ih*factor)))
+        border = preview_border_px(size[0])
+        if size[0] + 2*border <= w and size[1] + 2*border <= h:
+            low = factor
+        else:
+            high = factor
+    size = (max(1, round(iw*low)), max(1, round(ih*low)))
+    border = preview_border_px(size[0])
+    return size, border
+
+
 class Preview(tk.Canvas):
     def __init__(self, parent, **kwargs):
         super().__init__(
@@ -83,10 +106,8 @@ class Preview(tk.Canvas):
 
     def picture_rect(self):
         w, h = self.winfo_width(), self.winfo_height()
-        pad = max(16, round(w * 0.03) + 2)
-        iw, ih = self.image.size if self.image else (16, 9)
-        scale = max(0.001, min((w - 2 * pad) / iw, (h - 2 * pad) / ih))
-        width, height = max(1, round(iw * scale)), max(1, round(ih * scale))
+        size = self.image.size if self.image else (16, 9)
+        (width, height), _ = preview_size(size, (w, h))
         return (w - width) / 2, (h - height) / 2, width, height
 
     def set_image(self, image):
