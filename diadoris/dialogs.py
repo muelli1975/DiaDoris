@@ -50,9 +50,8 @@ class FormDialog(tk.Toplevel):
         h = min(
             self.winfo_screenheight() - px(90), max(px(250), self.form.winfo_reqheight() + px(100))
         )
-        self.geometry(
-            f"{w}x{h}+{max(0, self.master.winfo_rootx() + (self.master.winfo_width() - w) // 2)}+{max(0, self.master.winfo_rooty() + (self.master.winfo_height() - h) // 2)}"
-        )
+        self.geometry(f"{w}x{h}")
+        ui.place_dialog(self, type(self).__name__, (w, h))
         self.deiconify()
         self.wait_visibility()
         self.grab_set()

@@ -567,9 +567,7 @@ class MainWindow(TkinterDnD.Tk):
             if key == "cancel":
                 b.focus_set()
         box.bind("<Escape>", lambda _: box.destroy())
-        box.geometry(
-            f"+{max(0, self.winfo_rootx() + 100)}+{max(0, self.winfo_rooty() + 100)}"
-        )
+        ui.place_dialog(box, 'confirm-save')
         box.deiconify()
         box.wait_visibility()
         box.grab_set()
