@@ -67,6 +67,8 @@ Eine Echtzeitgarantie für die Vorschau gibt es noch nicht.
 
 ## Eingabe und Ausgabe
 
+Bei Full-SBS-Fotos mit ungerader Breite entfällt nur die mittlere Pixelspalte. Beide Halbbilder bleiben gleich breit, die Außenkanten bleiben erhalten.
+
 Das Projektformat ist `.dido`. Beim Videoexport Quelllayout, Zielformat und Ton gemeinsam prüfen.
 
 ## Einstellungen und Datenablage

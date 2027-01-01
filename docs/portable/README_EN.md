@@ -66,6 +66,8 @@ frames; it does not synthesize motion. No real-time performance guarantee is mad
 
 ## Input and output
 
+For Full-SBS photos with an odd width, only the center column is omitted. Both views keep their outer edges and have equal widths.
+
 Projects use `.dido`. For video export check source layout, output format and audio together.
 
 ## Settings and data

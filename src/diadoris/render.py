@@ -181,8 +181,9 @@ class Renderer:
             if second is not None:pair=(first,second)
             elif resource.layout.endswith('sbs'):
                 w,h=first.size
-                if w%2:raise ValueError('SBS image width must be even')
-                pair=(first.crop((0,0,w//2,h)),first.crop((w//2,0,w,h)))
+                if w < 2 or (w % 2 and resource.layout != 'full_sbs'):
+                    raise ValueError('SBS image width must be even' if w >= 2 else 'SBS image is too narrow')
+                pair=(first.crop((0,0,w//2,h)),first.crop((w-w//2,0,w,h)))
                 if resource.layout=='half_sbs':pair=tuple(p.resize((w,h),Image.Resampling.LANCZOS) for p in pair)
             elif resource.layout.endswith('ou'):
                 w,h=first.size

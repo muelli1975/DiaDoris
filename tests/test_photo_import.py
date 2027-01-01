@@ -18,6 +18,28 @@ def render_photo(path):
 
 
 class PhotoImportTests(unittest.TestCase):
+    def test_full_sbs_keeps_outer_columns(self):
+        with TemporaryDirectory() as d:
+            for width in (512, 513, 515):
+                path = Path(d) / 'sample_sbs.png'
+                half = width // 2
+                photo = Image.new('RGBA', (width, 16), 'green')
+                photo.paste('red', (0, 0, half, 16))
+                photo.paste('blue', (width-half, 0, width, 16))
+                photo.putpixel((width-1, 0), (23, 45, 67, 117))
+                photo.save(path)
+                original_bytes = path.read_bytes()
+                project = Project()
+                resource = project.add_resource(path)
+                left, right = Renderer(project).pair(resource.id)
+                self.assertEqual(left.tobytes(), photo.crop((0, 0, half, 16)).tobytes())
+                self.assertEqual(right.tobytes(), photo.crop((width-half, 0, width, 16)).tobytes())
+                resource.layout = 'half_sbs'
+                if width % 2:
+                    with self.assertRaises(ValueError):
+                        Renderer(project).pair(resource.id)
+                self.assertEqual(path.read_bytes(), original_bytes)
+
     def test_still_and_animation(self):
         with TemporaryDirectory() as d:
             folder = Path(d).resolve()
