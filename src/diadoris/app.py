@@ -217,6 +217,12 @@ class MainWindow(TkinterDnD.Tk):
     def tr(self, de, en=None):
         return de if self.language == "de" else en or de
 
+    def _display_error(self, error):
+        message = str(error)
+        if message == 'Ein Einzelbild wählen.':
+            return self.tr(message, 'Select a still image.')
+        return message
+
     def build_ui(self):
         if hasattr(self, "body"):
             self.body.destroy()
@@ -641,7 +647,7 @@ class MainWindow(TkinterDnD.Tk):
             elif kind == "preview_error":
                 if args[0] == self.revision:
                     self.stop()
-                    self.status.set(self.tr("Vorschau: ", "Preview: ") + args[1])
+                    self.status.set(self.tr("Vorschau: ", "Preview: ") + self._display_error(args[1]))
             elif kind == "progress":
                 self.progress.configure(value=args[0])
             else:
@@ -656,8 +662,9 @@ class MainWindow(TkinterDnD.Tk):
                 elif kind == "cancelled":
                     self.status.set(self.tr("Abgebrochen", "Cancelled"))
                 else:
-                    self.status.set(args[0])
-                    app_dialogs.showerror("DiaDoris", args[0], parent=self)
+                    message = self._display_error(args[0])
+                    self.status.set(message)
+                    app_dialogs.showerror("DiaDoris", message, parent=self)
 
     def autosave(self):
         self.recover_save()
@@ -988,7 +995,7 @@ class MainWindow(TkinterDnD.Tk):
                 except Cancelled:
                     raise
                 except Exception as error:
-                    failures.append(Path(path).name + ": " + str(error))
+                    failures.append(Path(path).name + ": " + self._display_error(error))
                 progress((i + 1) / len(paths) * 100)
             return project, failures, added
 
@@ -1296,7 +1303,7 @@ class MainWindow(TkinterDnD.Tk):
                 objects[0].duration = info["duration"]
             self.changed()
         except Exception as error:
-            self.warning("DiaDoris", str(error))
+            self.warning("DiaDoris", self._display_error(error))
 
     def reveal(self):
         _, objects = self.selected_objects()
@@ -1352,7 +1359,7 @@ class MainWindow(TkinterDnD.Tk):
             if self.project.missing():
                 self.relink()
         except Exception as error:
-            self.warning("DiaDoris", str(error))
+            self.warning("DiaDoris", self._display_error(error))
 
     def save(self, save_as=False):
         path = self.path
@@ -1374,7 +1381,7 @@ class MainWindow(TkinterDnD.Tk):
             self.refresh()
             return True
         except Exception as error:
-            self.warning("DiaDoris", str(error))
+            self.warning("DiaDoris", self._display_error(error))
             return False
 
     def backup(self):
@@ -1415,7 +1422,7 @@ class MainWindow(TkinterDnD.Tk):
                     self.project = load_project(self.recovery)
                     self.changed()
                 except Exception as error:
-                    self.warning("DiaDoris", str(error))
+                    self.warning("DiaDoris", self._display_error(error))
 
     def relink(self):
         missing = self.project.missing()
