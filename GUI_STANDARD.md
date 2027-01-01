@@ -55,7 +55,7 @@ StereoFine ist die Referenz für den Zeilenabstand. Alle Maße gelten bei 100 % 
 ## Geltungsbereich und Nachweise
 
 - Die [lokale Normfassung 0.10](docs/standards/Gestaltungs-und-Bedienstandard_0.10.md) entspricht dem [festen Stand in StereoFine](https://github.com/muelli1975/StereoFine/blob/ba56867b165527c1e185a07ed65174cffac12595/docs/standards/Gestaltungs-und-Bedienstandard_0.10.md). Die Git-Dateikennung lautet `d1de875d018e0906c4fb5c2b213971f645fbaa64`. Der Abgleich funktioniert ohne Netzwerk.
-- Die Konstante `STANDARD` in [`ui_standard.py`](diadoris/ui_standard.py) nennt die Fassung des gemeinsamen Tk-Bausteins. Die Hintergrundgrafik der Schaltflächen misst wie bei RestoRenate 1.8 intern 64 × 64 Pixel. Das Bildelement fordert weiterhin 14 × 14 Pixel Platz an. Der Innenbereich enthält zwölf vollständige Strichfolgen für den Fokusrahmen. Für Kopfzeilen und das Anwendungsfenster ist der jeweilige Aufrufer zuständig.
+- Die Konstante `STANDARD` in [`ui_standard.py`](src/diadoris/ui_standard.py) nennt die Fassung des gemeinsamen Tk-Bausteins. Die Hintergrundgrafik der Schaltflächen misst wie bei RestoRenate 1.8 intern 64 × 64 Pixel. Das Bildelement fordert weiterhin 14 × 14 Pixel Platz an. Der Innenbereich enthält zwölf vollständige Strichfolgen für den Fokusrahmen. Für Kopfzeilen und das Anwendungsfenster ist der jeweilige Aufrufer zuständig.
 - Die Windows-Messung 0.5 prüft in der Messfassung zusätzliche interne Zustände. Die reguläre Fassung wird von außen auf Fensterstart, Bedienung und Schließen geprüft. Maßgeblich sind die tatsächlich ausgeführten Fälle mit Archivprüfsumme. Eine bestandene Quellprüfung lässt noch keine Aussage über den Paketstart zu.
 - `python tests/test_ui_actions.py` prüft Normkopie, Baustein, Pflichtaktionen und Gegenproben. Bei einer neuen Fassung Referenz, lokale Kopie und Prüfwerte gemeinsam aktualisieren. Vor dem Austausch die unten aufgeführten Besonderheiten am Programm nachprüfen.
 
@@ -94,7 +94,7 @@ Beim erneuten Öffnen eines Dialogs darf eine weitere Taste den bereits eingeric
 
 ## Wartung
 
-Die lokalen Module [ui_standard.py](diadoris/ui_standard.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.
+Die lokalen Module [ui_standard.py](src/diadoris/ui_standard.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.
 
 Änderungen an den gemeinsamen Regeln zuerst in der zentralen Referenz dokumentieren. Bei einer Übernahme die Module mit dem gemeinsamen Stand vergleichen, Prüfsummen abgleichen und die Bedienung am jeweiligen Programm prüfen.
 
