@@ -10,8 +10,7 @@ Extract the entire package into a writable folder. On Windows, run `DiaDoris.exe
 
 ## First steps
 
-Extract the complete portable folder and run `DiaDoris.exe`. FFmpeg and the
-Windows Blu-ray 3D tools are included. Processing is local; the application
+FFmpeg and the Windows Blu-ray 3D tools are included. Processing is local. The application
 does not download components or require an account.
 
 Open `examples/Example.dido` for an editable demonstration made from original

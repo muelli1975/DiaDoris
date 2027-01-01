@@ -10,7 +10,6 @@ Das vollständige Paket in einen beschreibbaren Ordner entpacken. Unter Windows 
 
 ## Erste Schritte
 
-Den vollständigen portablen Ordner entpacken und `DiaDoris.exe` starten.
 FFmpeg und die Windows-Blu-ray-Werkzeuge sind enthalten. Das Programm arbeitet
 lokal und lädt beim Start keine Komponenten nach.
 

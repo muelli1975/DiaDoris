@@ -65,7 +65,7 @@ Die untere Aktionszeile bleibt erreichbar. Die lokalen Tasten der Buttons haben 
 
 ### Maße und Vorrang der Eingaben
 
-Alle folgenden Maße sind Ausgangswerte bei 96 DPI. `diadoris/windows_dpi.py` skaliert die Einzelmaße. Die Tabelle summiert die skalierten Spaltenbreiten. So fallen Rundung und Trefferflächen auch bei 125 und 150 Prozent zusammen.
+Alle folgenden Maße sind Ausgangswerte bei 96 DPI. `src/diadoris/windows_dpi.py` skaliert die Einzelmaße. Die Tabelle summiert die skalierten Spaltenbreiten. So fallen Rundung und Trefferflächen auch bei 125 und 150 Prozent zusammen.
 
 - Die Spalten sind 245, 80, 116, 205, 75, 75, 180, 75, 75, 180, 75, 75 und 125 Pixel breit. Der Kopf benötigt 51 Pixel, die Hauptzeile 78 und die Zusatzzeile 46. Die Vorschaubilder benötigen 96 × 54 Pixel.
 - Die Pegelanzeige erhält 90 Pixel Breite. Die tatsächliche Höhe des Bildrechtecks bestimmt die Position der dB-Marken. Beim Größenwechsel die Anzeige zusammen mit der Vorschau prüfen.
