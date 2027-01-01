@@ -12,5 +12,68 @@
     0.609
   ],
   "mode": "probe",
-  "workflow_commit": "81927e819c5d1e2f97f0b5c7d620dfd6a5f3598a"
+  "workflow_commit": "81927e819c5d1e2f97f0b5c7d620dfd6a5f3598a",
+  "regular_timing_run": {
+    "commit": "34c875d941d7972fae7f1577ce3bcc6da88c8e7b",
+    "archive_sha256": "5d2806220411fb06148c063d13f2e338ddeb27ce37420f3a06c9aad0c1b9bd9e",
+    "exe_sha256": "29a247b528d561c542d705412140a813d17ad36c687d216365bf6d1ad96cac6f",
+    "first": 0.859,
+    "workflow_job": "https://github.com/muelli1975/DiaDoris/actions/runs/53194590622/job/164727549837"
+  },
+  "medians": {
+    "DiaDoris/0.2/Windows_x64/regular/normal/96-120-144/96/0": {
+      "seconds": 0.437,
+      "samples": [
+        0.438,
+        0.406,
+        0.437
+      ],
+      "evidence": "https://github.com/muelli1975/DiaDoris/actions/runs/53194590622/job/164727549837"
+    },
+    "DiaDoris/0.2/Windows_x64/regular/normal/96-120-144/96/1": {
+      "seconds": 0.391,
+      "samples": [
+        0.36,
+        0.391,
+        0.406
+      ],
+      "evidence": "https://github.com/muelli1975/DiaDoris/actions/runs/53194590622/job/164727549837"
+    },
+    "DiaDoris/0.2/Windows_x64/regular/normal/96-120-144/120/0": {
+      "seconds": 0.453,
+      "samples": [
+        0.406,
+        0.469,
+        0.453
+      ],
+      "evidence": "https://github.com/muelli1975/DiaDoris/actions/runs/53194590622/job/164727549837"
+    },
+    "DiaDoris/0.2/Windows_x64/regular/normal/96-120-144/120/1": {
+      "seconds": 0.391,
+      "samples": [
+        0.391,
+        0.391,
+        0.406
+      ],
+      "evidence": "https://github.com/muelli1975/DiaDoris/actions/runs/53194590622/job/164727549837"
+    },
+    "DiaDoris/0.2/Windows_x64/regular/normal/96-120-144/144/0": {
+      "seconds": 0.484,
+      "samples": [
+        0.406,
+        0.484,
+        0.484
+      ],
+      "evidence": "https://github.com/muelli1975/DiaDoris/actions/runs/53194590622/job/164727549837"
+    },
+    "DiaDoris/0.2/Windows_x64/regular/normal/96-120-144/144/1": {
+      "seconds": 0.454,
+      "samples": [
+        0.437,
+        0.469,
+        0.454
+      ],
+      "evidence": "https://github.com/muelli1975/DiaDoris/actions/runs/53194590622/job/164727549837"
+    }
+  }
 }
