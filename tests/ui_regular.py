@@ -42,6 +42,21 @@ def interact(row, proc, name):
     require(u.GetClientRect(h,c.byref(cr)) and u.ClientToScreen(h,c.byref(origin)),'client')
     screen = [work.left,work.top,work.right,work.bottom]
     size, buttons = CASES[dpi,lang]
+    # Observe the OS placement first. Move only this separate interaction
+    # run into view without changing size, Z order, focus or the application.
+    row['system_frame'] = box(h)
+    if not inside(row['system_frame'], screen):
+        x, y, right, bottom = row['system_frame']
+        native = W.RECT()
+        require(u.GetWindowRect(h, c.byref(native)), 'window rect')
+        dx = max(work.left - x, min(0, work.right - right))
+        dy = max(work.top - y, min(0, work.bottom - bottom))
+        print('INTERACTION ONLY', name, row['system_frame'], screen, dx, dy, flush=True)
+        require(u.SetWindowPos(h, 0, native.left + dx, native.top + dy, 0, 0,
+                               0x0001 | 0x0004 | 0x0010), 'position for input')
+        wait_for(lambda: inside(box(h), screen))
+        origin = W.POINT()
+        require(u.ClientToScreen(h, c.byref(origin)), 'new client origin')
     row.update(frame=box(h), client=[cr.right,cr.bottom], dialogs=[])
     require(monitor(h)==u.GetDpiForWindow(h)==dpi and inside(row['frame'],screen),'incorrect DPI or frame')
     require(row['client']==size and focused(h),f'expected {size} and foreground')

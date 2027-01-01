@@ -72,7 +72,7 @@ else:
             return None
         def exec_module(self,mod):
             name=mod.__name__
-            mod.__file__=str(dist.joinpath(*name.split(".")))+".py"
+            mod.__file__=str((dist / "src").joinpath(*name.split(".")))+".py"
             code=archive.extract(name)
             if code is not None:
                 exec(code,mod.__dict__)
