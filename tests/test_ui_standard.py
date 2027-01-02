@@ -75,7 +75,7 @@ class StandardTests(unittest.TestCase):
         self.assertFalse(self.errors, self.errors)
 
     def test_pinned_adapters(self):
-        for name, digest in {'ui_standard.py': 'af9328b120f7d1770ebfb1d322f4411af57491f72dcf31dd693ba0c1853de62e'}.items():
+        for name, digest in {'ui_standard.py': '59f45a7ad76ba197fe631a65bbf17ff119732707c055e8d323a1118390b6d019'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
@@ -285,15 +285,17 @@ class StandardTests(unittest.TestCase):
                     self.assertFalse(self.errors, self.errors)
                     size = round(24 * dpi / 96)
                     radius = round(2 * dpi / 96)
-                    images = [im for im in root._ui_images if im.height() == size]
+                    images = root._indicator_images
                     self.assertEqual(len(images), 8)
-                    for im in images:
+                    for im in images.values():
+                        self.assertEqual(im.height(), size)
                         for x, dx in ((0, 1), (size - 1, -1)):
                             for y, dy in ((0, 1), (size - 1, -1)):
-                                for offset in range(radius + 1):
-                                    blank = offset < radius
-                                    self.assertEqual(im.transparency_get(x + dx * offset, y), blank)
-                                    self.assertEqual(im.transparency_get(x, y + dy * offset), blank)
+                                from PIL import ImageTk
+                                pixels = ImageTk.getimage(im)
+                                self.assertLess(pixels.getpixel((x, y))[3], 128)
+                                self.assertEqual(pixels.getpixel((x + dx * radius, y))[3], 255)
+                                self.assertEqual(pixels.getpixel((x, y + dy * radius))[3], 255)
                 finally:
                     root.tk.call("tk", "scaling", previous)
                     root.withdraw()
@@ -446,7 +448,7 @@ class StandardTests(unittest.TestCase):
                 for button in (cancel, accept):
                     name = button.cget("style")
                     self.assertEqual(style.layout(name)[0][0], "Standard04.normal")
-                    self.assertEqual(button.bindtags()[0], "Standard04Keys")
+                    self.assertEqual(button.bindtags()[:2], ("DesktopNavigation", "Standard04Keys"))
                     self.assertFalse(button.bind("<Return>"))
                     self.assertFalse(button.bind("<KP_Enter>"))
                     self.assertNotIn("Dialog.border", style.element_names())
