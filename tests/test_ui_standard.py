@@ -92,7 +92,7 @@ class StandardTests(unittest.TestCase):
                                      style.lookup(role, "fieldbackground", states))
 
     def test_pinned_adapters(self):
-        for name, digest in {'ui_standard.py': '0a50bccebd5445d51b70efb19df862fd139fa297ceb48ff8f6753cd40e720f51'}.items():
+        for name, digest in {'ui_standard.py': '52da9e939695817fd129c37f061de42ff063639c2d0c19a8f8e5a0bb707aa20b'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
@@ -268,8 +268,12 @@ class StandardTests(unittest.TestCase):
                                 ('Page Up / Page Down', 'Previous / next entry')]:
                 section = (('Liste', ((key, action), ('F1', 'Hilfe'))),)
                 for groups in ((section,), (section, section)):
-                    show_guide(root, 'F1', groups)
-                    root.update()
+                    if __package__:
+                        from .tk_opening import observe_tk
+                    else:
+                        from tk_opening import observe_tk
+                    with observe_tk(root, self.tk.Toplevel, static=True):
+                        show_guide(root, 'F1', groups)
                     dialog = root.controls_guide
                     guide = dialog.panels
                     first, second = guide.rows[:2]
@@ -510,6 +514,20 @@ class StandardTests(unittest.TestCase):
                     self.assertEqual(writes, [])
         self.assertEqual(set(sizes), {"Abbrechen", "Cancel", "Löschen", "Delete"})
         self.assertFalse(self.errors, self.errors)
+
+    def test_rendered_choice_edges(self):
+        import sys
+        if __package__:
+            from .choice_edges import run
+        else:
+            from choice_edges import run
+        if sys.platform == "darwin":
+            self.skipTest("Native Aqua menus and screen recording permissions")
+        root = self.window()
+        paths = sys.path[:]
+        self.addCleanup(sys.path.__setitem__, slice(None), paths)
+        sys.path[:0] = [str(ROOT / "src"), str(ADAPTER)]
+        run(self, root, "diadoris")
 
     def test_menu_edges_on_both_levels(self):
         self.assertEqual(self.ui.MENU_EDGE, "#555555")
