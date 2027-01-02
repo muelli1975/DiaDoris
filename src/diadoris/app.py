@@ -1261,7 +1261,7 @@ class MainWindow(TkinterDnD.Tk):
                         "Als Vorgabe für neue Bilder übernehmen",
                         "Use as defaults for new images",
                     ),
-                    self.use_defaults,
+                    lambda: self.use_defaults(pos.x, pos.y),
                 )
             if len(objects) == 1 and objects[0].resource:
                 add(
@@ -1270,7 +1270,7 @@ class MainWindow(TkinterDnD.Tk):
                 add(self.tr("Im Ordner anzeigen", "Show in folder"), self.reveal)
         menu.tk_popup(pos.x_root, pos.y_root)
 
-    def use_defaults(self):
+    def use_defaults(self, x, y):
         _, objects = self.selected_objects()
         if not objects:
             return
@@ -1278,6 +1278,7 @@ class MainWindow(TkinterDnD.Tk):
         self.project.default_duration = objects[0].duration
         self.project.default_transition = objects[0].transition_duration
         self.changed()
+        self.table.show_defaults_notice(x, y, self.tr("Vorgabe übernommen", "Defaults applied"))
 
     def replace_resource(self):
         _, objects = self.selected_objects()

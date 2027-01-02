@@ -7,6 +7,7 @@ from tkinter import ttk, font
 from PIL import ImageTk
 from tkinterdnd2 import DND_FILES
 from .render import Renderer, fit_image
+from .ui_standard import hint_origin
 from .windows_dpi import pixels
 from .widgets import BG, PANEL, TEXT, GOLD, LINE
 
@@ -26,6 +27,7 @@ class TrackTable(ttk.Frame):
         self.current_row = -1
         self.column = 0
         self.drag = None
+        self._notice_timer = None
         self.header = tk.Canvas(self, height=px(51), bg=PANEL, highlightthickness=0)
         self.canvas = tk.Canvas(self, bg=BG, takefocus=True, highlightthickness=0)
         self.header.grid(row=0, column=0, sticky="ew")
@@ -124,7 +126,32 @@ class TrackTable(ttk.Frame):
         self.select(r, c, event.state)
         self.drag = (r, c, event.x, event.y)
 
+    def _clear_defaults_notice(self):
+        if self._notice_timer is not None:
+            self.after_cancel(self._notice_timer)
+            self._notice_timer = None
+        self.canvas.delete("defaults_notice")
+
+    def show_defaults_notice(self, x, y, message):
+        # Canvas items leave clicks, wheel input and keyboard focus on the track.
+        self._clear_defaults_notice()
+        canvas = self.canvas
+        px = self.px
+        tag = "defaults_notice"
+        label = canvas.create_text(0, 0, text=message, anchor="nw", fill=TEXT, tags=tag)
+        l, t, r, b = canvas.bbox(label)
+        w, h = r - l + 2 * px(8), b - t + 2 * px(4)
+        left, top = hint_origin((0, 0, canvas.winfo_width(), canvas.winfo_height()),
+                                (x, y, 1, 1), (w, h), px(6))
+        left, top = canvas.canvasx(left), canvas.canvasy(top)
+        back = canvas.create_rectangle(left, top, left+w-1, top+h-1, fill="#303030",
+                                       outline="#858585", tags=tag)
+        canvas.tag_lower(back, label)
+        canvas.move(label, left+px(8)-l, top+px(4)-t)
+        self._notice_timer = self.after(1600, self._clear_defaults_notice)
+
     def select(self, r, c, modifiers=0):
+        self._clear_defaults_notice()
         group = self.owner.group_for_column(c)
         key = self.data.get((r, c))
         if modifiers & 1 and self.current_row >= 0:
@@ -160,6 +187,7 @@ class TrackTable(ttk.Frame):
             self.owner.move_entry(key, col, row)
 
     def context(self, event):
+        self._clear_defaults_notice()
         if self.owner.task:
             return
         r, c = self.cell(event.x, event.y)
@@ -168,6 +196,7 @@ class TrackTable(ttk.Frame):
         self.owner.context_menu(event)
 
     def refresh(self):
+        self._clear_defaults_notice()
         o = self.owner
         p = o.project
         starts = p.starts()
