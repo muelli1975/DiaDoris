@@ -259,7 +259,10 @@ class StandardTests(unittest.TestCase):
                                  GOLD='#c6a95e', LINE='#333333')
         with patch.dict(sys.modules, {'diadoris.widgets': colors}):
             from diadoris.controls_guide import show_guide
+        from diadoris.titlebar import install_tk_titlebars
         root = self.window()
+        # Mirror widgets.theme on the lightweight test root as well.
+        install_tk_titlebars(root)
         root.update()
         for dpi in (96, 120, 144):
             root.tk.call('tk', 'scaling', dpi / 72)
