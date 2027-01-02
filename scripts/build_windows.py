@@ -23,10 +23,8 @@ def main():
     shutil.copytree(ROOT/'tools',folder/'tools',dirs_exist_ok=True)
     shutil.copytree(ROOT/'examples',folder/'examples',dirs_exist_ok=True)
     for name in ('THIRD_PARTY.md',):shutil.copy2(ROOT/name,folder/name)
-    source=folder/'source';source.mkdir(exist_ok=True)
-    for name in ('src','docs','presets','scripts','tests','reference','assets','.github'):
-        shutil.copytree(ROOT/name,source/name,ignore=shutil.ignore_patterns('__pycache__'),dirs_exist_ok=True)
-    for name in ('run_diadoris.py','requirements.txt','requirements-build.txt','README.md','README_DE.md', 'GUI_STANDARD.md','LICENSE','THIRD_PARTY.md'):shutil.copy2(ROOT/name,source/name)
+    from package_guard import copy_sources
+    copy_sources(folder/'source')
     licenses=folder/'licenses';licenses.mkdir(exist_ok=True)
     for name in ('tkinterdnd2','sounddevice','cffi','pycparser','Pillow','numpy','pillow-heif'):
         try:
